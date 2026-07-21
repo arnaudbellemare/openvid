@@ -351,9 +351,6 @@ export function ControlPanel({
                         <TitlesMenu
                             onAddTitleClip={onAddTitleClip}
                             onAddTitleOverlay={onAddTitleOverlay}
-                            selectedElement={selectedCanvasElement}
-                            onUpdateElement={onUpdateCanvasElement}
-                            videoDuration={videoDuration}
                             exportWidth={titleExportWidth}
                             exportHeight={titleExportHeight}
                         />
@@ -363,6 +360,7 @@ export function ControlPanel({
                 {activeTool === "elements" && (
                     <Suspense fallback={<ElementsMenuSkeleton />}>
                         <ElementsMenu
+                            videoDuration={videoDuration}
                             onAddElement={onAddCanvasElement || (() => { })}
                             selectedElement={selectedCanvasElement}
                             onUpdateElement={onUpdateCanvasElement}

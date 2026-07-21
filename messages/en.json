@@ -798,7 +798,10 @@
     "properties": {
       "color": "Color",
       "size": "Size",
-      "opacity": "Opacity"
+      "opacity": "Opacity",
+      "timing": "Timing",
+      "startsAt": "Starts at {seconds}s",
+      "showsFor": "Shows for {seconds}s"
     },
     "actions": {
       "delete": "Delete",
@@ -1642,10 +1645,6 @@
     "renderFailed": "The title could not be rendered.",
     "templatesLabel": "Title templates",
     "hintClip": "Rendered locally with Remotion, then added to the video track as a clip. Editing the text afterwards means rendering a new title.",
-    "hintOverlay": "Rendered locally with Remotion as a transparent, animated clip, then composited over the recording. It appears at the playhead for the chosen duration and can be dragged, resized and reordered.",
-    "timingTitle": "Overlay timing",
-    "startsAt": "Starts at {seconds}s",
-    "showsFor": "Shows for {seconds}s",
-    "timingHint": "Retimes the selected overlay on the timeline."
+    "hintOverlay": "Rendered locally with Remotion as a transparent, animated clip, then composited over the recording. It appears at the playhead for the chosen duration and can be dragged, resized and reordered."
   }
 }

@@ -15,7 +15,6 @@ import {
     type RemotionCompositionId,
 } from "@/remotion/registry";
 import { renderRemotionClip, renderRemotionOverlay } from "@/lib/remotion-render-client";
-import type { CanvasElement, VideoOverlayElement } from "@/types/canvas-elements.types";
 
 interface TitlesMenuProps {
     // Renders the title and appends it to the video track.
@@ -25,10 +24,6 @@ interface TitlesMenuProps {
     // Keeps the title matched to the project's output size.
     exportWidth?: number;
     exportHeight?: number;
-    // Lets an already-placed overlay have its timeline window retimed.
-    selectedElement?: CanvasElement | null;
-    onUpdateElement?: (id: string, updates: Partial<CanvasElement>) => void;
-    videoDuration?: number;
 }
 
 // The Player renders the exact components the server renders, so preview and
@@ -45,7 +40,7 @@ const PREVIEW_HEIGHT = 1080;
 const MIN_SECONDS = 1;
 const MAX_SECONDS = 15;
 
-export function TitlesMenu({ onAddTitleClip, onAddTitleOverlay, exportWidth, exportHeight, selectedElement, onUpdateElement, videoDuration = 0 }: TitlesMenuProps) {
+export function TitlesMenu({ onAddTitleClip, onAddTitleOverlay, exportWidth, exportHeight }: TitlesMenuProps) {
     const t = useTranslations("titles");
     const [compositionId, setCompositionId] = useState<RemotionCompositionId>("title-card");
     // Props are kept per composition so switching templates does not lose edits.
@@ -113,51 +108,8 @@ export function TitlesMenu({ onAddTitleClip, onAddTitleOverlay, exportWidth, exp
         }
     }, [compositionId, definition.kind, props, durationInFrames, exportWidth, exportHeight, onAddTitleClip, onAddTitleOverlay, t]);
 
-    const selectedOverlay = selectedElement && selectedElement.type === "videoOverlay"
-        ? (selectedElement as VideoOverlayElement)
-        : null;
-
-    const retime = (updates: Partial<VideoOverlayElement>) => {
-        if (selectedOverlay && onUpdateElement) onUpdateElement(selectedOverlay.id, updates as Partial<CanvasElement>);
-    };
-
     return (
         <div className="flex flex-col gap-4 p-4">
-            {selectedOverlay && (
-                <div className="flex flex-col gap-3 rounded-xl border border-blue-500/30 bg-blue-50/60 p-3">
-                    <p className="text-xs font-semibold text-slate-700">{t("timingTitle")}</p>
-                    <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
-                        {t("startsAt", { seconds: selectedOverlay.startTime.toFixed(1) })}
-                        <input
-                            type="range"
-                            min={0}
-                            max={Math.max(0.1, videoDuration || selectedOverlay.endTime)}
-                            step={0.1}
-                            value={selectedOverlay.startTime}
-                            onChange={(event) => {
-                                const start = Number(event.target.value);
-                                const span = selectedOverlay.endTime - selectedOverlay.startTime;
-                                retime({ startTime: start, endTime: start + span });
-                            }}
-                            className="w-full accent-blue-600"
-                        />
-                    </label>
-                    <label className="flex flex-col gap-1 text-xs font-medium text-slate-600">
-                        {t("showsFor", { seconds: (selectedOverlay.endTime - selectedOverlay.startTime).toFixed(1) })}
-                        <input
-                            type="range"
-                            min={0.2}
-                            max={MAX_SECONDS}
-                            step={0.1}
-                            value={selectedOverlay.endTime - selectedOverlay.startTime}
-                            onChange={(event) => retime({ endTime: selectedOverlay.startTime + Number(event.target.value) })}
-                            className="w-full accent-blue-600"
-                        />
-                    </label>
-                    <p className="text-[11px] text-slate-500">{t("timingHint")}</p>
-                </div>
-            )}
-
             <div className="flex gap-1 rounded-lg bg-black/[0.05] p-1" role="tablist" aria-label={t("templatesLabel")}>
                 {REMOTION_COMPOSITION_LIST.map((entry) => (
                     <button

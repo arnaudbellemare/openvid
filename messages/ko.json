@@ -798,7 +798,10 @@
     "properties": {
       "color": "색상",
       "size": "크기",
-      "opacity": "불투명도"
+      "opacity": "불투명도",
+      "timing": "타이밍",
+      "startsAt": "{seconds}초에 시작",
+      "showsFor": "{seconds}초 동안 표시"
     },
     "actions": {
       "delete": "삭제",
@@ -1642,10 +1645,6 @@
     "renderFailed": "타이틀을 렌더링하지 못했습니다.",
     "templatesLabel": "타이틀 템플릿",
     "hintClip": "Remotion으로 로컬에서 렌더링한 뒤 비디오 트랙에 클립으로 추가됩니다. 이후 텍스트를 수정하려면 새 타이틀을 렌더링해야 합니다.",
-    "hintOverlay": "Remotion으로 로컬에서 투명한 애니메이션 클립으로 렌더링한 뒤 녹화 위에 합성됩니다. 재생 헤드 위치에서 선택한 길이만큼 표시되며 드래그, 크기 조절, 순서 변경이 가능합니다.",
-    "timingTitle": "오버레이 타이밍",
-    "startsAt": "{seconds}초에 시작",
-    "showsFor": "{seconds}초 동안 표시",
-    "timingHint": "선택한 오버레이의 타임라인 위치를 조정합니다."
+    "hintOverlay": "Remotion으로 로컬에서 투명한 애니메이션 클립으로 렌더링한 뒤 녹화 위에 합성됩니다. 재생 헤드 위치에서 선택한 길이만큼 표시되며 드래그, 크기 조절, 순서 변경이 가능합니다."
   }
 }

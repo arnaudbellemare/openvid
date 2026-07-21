@@ -734,6 +734,8 @@ function VideoCanvasInner({
     // Decoded alpha WebMs for Remotion overlays, keyed by their data URL.
 
     const overlayVideosRef = useRef<Map<string, HTMLVideoElement>>(new Map());
+    // Project fps, used to size the overlay seek tolerance.
+    const overlayFpsRef = useRef<number>(30);
     const svgImageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
 
     useEffect(() => {
@@ -1333,7 +1335,10 @@ function VideoCanvasInner({
                 const target = Number.isFinite(video.duration)
                     ? Math.min(localTime, Math.max(0, video.duration - 0.001))
                     : localTime;
-                if (Math.abs(video.currentTime - target) > 0.02) {
+                // Tolerance of half a frame: seeking closer than this cannot change the
+                // decoded picture, so skipping it avoids a needless await per frame.
+                const halfFrame = 0.5 / (overlayFpsRef.current || 30);
+                if (Math.abs(video.currentTime - target) > halfFrame) {
                     video.currentTime = target;
                     await new Promise<void>((resolve) => {
                         let settled = false;
@@ -1344,6 +1349,12 @@ function VideoCanvasInner({
                             resolve();
                         };
                         video.addEventListener("seeked", finish);
+                        // requestVideoFrameCallback fires as soon as the new frame is
+                        // presented, which is typically well before "seeked".
+                        const rvfc = (video as HTMLVideoElement & {
+                            requestVideoFrameCallback?: (cb: () => void) => number;
+                        }).requestVideoFrameCallback;
+                        if (typeof rvfc === "function") rvfc.call(video, finish);
                         setTimeout(finish, 250);
                     });
                 }

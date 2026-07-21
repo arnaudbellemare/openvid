@@ -776,7 +776,10 @@
     "properties": {
       "color": "Color",
       "size": "Tamaño",
-      "opacity": "Opacidad"
+      "opacity": "Opacidad",
+      "timing": "Duración",
+      "startsAt": "Empieza en {seconds}s",
+      "showsFor": "Se muestra {seconds}s"
     },
     "actions": {
       "delete": "Eliminar",
@@ -1642,10 +1645,6 @@
     "renderFailed": "No se pudo renderizar el título.",
     "templatesLabel": "Plantillas de títulos",
     "hintClip": "Se renderiza localmente con Remotion y se añade a la pista de video como un clip. Editar el texto después implica renderizar un título nuevo.",
-    "hintOverlay": "Se renderiza localmente con Remotion como un clip animado y transparente, y se superpone a la grabación. Aparece en la posición del cursor de reproducción durante la duración elegida y puedes moverlo, redimensionarlo y reordenarlo.",
-    "timingTitle": "Duración del overlay",
-    "startsAt": "Empieza en {seconds}s",
-    "showsFor": "Se muestra {seconds}s",
-    "timingHint": "Cambia la posición del overlay seleccionado en la línea de tiempo."
+    "hintOverlay": "Se renderiza localmente con Remotion como un clip animado y transparente, y se superpone a la grabación. Aparece en la posición del cursor de reproducción durante la duración elegida y puedes moverlo, redimensionarlo y reordenarlo."
   }
 }

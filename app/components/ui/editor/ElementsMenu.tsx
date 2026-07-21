@@ -15,6 +15,8 @@ import { ProgressiveImg } from "@/components/ui/ProgressiveImg";
 import { canvasUploadsClear, canvasUploadsDelete, canvasUploadsGetAll, canvasUploadsSave } from "@/lib/canvas-uploads-idb";
 
 interface ExtendedElementsMenuProps extends ElementsMenuProps {
+    // Clamps the overlay start slider to the project's length.
+    videoDuration?: number;
     textTabTrigger?: number;
 }
 
@@ -26,6 +28,7 @@ export function ElementsMenu({
     selectedElement,
     onUpdateElement,
     textTabTrigger = 0,
+    videoDuration = 0,
 }: ExtendedElementsMenuProps) {
     const t = useTranslations("elementsMenu");
 
@@ -391,6 +394,42 @@ export function ElementsMenu({
                             </Popover>
                         </div>
                     </div>
+
+                    {selectedElement && selectedElement.type === "videoOverlay" && (
+                        <div className="space-y-3">
+                            <div className="text-[11px] uppercase tracking-widest text-white/70 font-semibold">
+                                {t("properties.timing")}
+                            </div>
+                            <SliderControl
+                                icon="solar:clock-circle-bold"
+                                label={t("properties.startsAt", { seconds: selectedElement.startTime.toFixed(1) })}
+                                value={selectedElement.startTime}
+                                min={0}
+                                max={Math.max(0.1, videoDuration || selectedElement.endTime)}
+                                step={0.1}
+                                onChange={(start) => {
+                                    // Dragging the start moves the whole window, keeping its length.
+                                    const span = selectedElement.endTime - selectedElement.startTime;
+                                    onUpdateElement?.(selectedElement.id, { startTime: start, endTime: start + span });
+                                }}
+                            />
+                            <SliderControl
+                                icon="solar:hourglass-bold"
+                                label={t("properties.showsFor", { seconds: (selectedElement.endTime - selectedElement.startTime).toFixed(1) })}
+                                value={selectedElement.endTime - selectedElement.startTime}
+                                min={0.2}
+                                max={30}
+                                step={0.1}
+                                onChange={(span) => onUpdateElement?.(selectedElement.id, { endTime: selectedElement.startTime + span })}
+                            />
+                            <SliderControl
+                                icon="mdi:opacity"
+                                label={t("properties.opacity")}
+                                value={Math.round(selectedElement.opacity * 100)}
+                                onChange={(value) => onUpdateElement?.(selectedElement.id, { opacity: value / 100 })}
+                            />
+                        </div>
+                    )}
 
                     {selectedElement && (selectedElement.type === "svg" || selectedElement.type === "image") && (
                         <>
