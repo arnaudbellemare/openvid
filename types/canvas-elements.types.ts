@@ -1,4 +1,4 @@
-export type CanvasElementType = "svg" | "image" | "text";
+export type CanvasElementType = "svg" | "image" | "text" | "videoOverlay";
 
 export interface CanvasElementBase {
     id: string;
@@ -37,7 +37,24 @@ export interface TextElement extends CanvasElementBase {
     color: string;
 }
 
-export type CanvasElement = SvgElement | ImageElement | TextElement;
+/**
+ * A Remotion-rendered overlay (e.g. a lower third) held as an alpha WebM and
+ * composited over the recording between `startTime` and `endTime` on the
+ * timeline. Unlike the other element types this one is time-aware, so the
+ * renderer needs the current frame time to draw it.
+ */
+export interface VideoOverlayElement extends CanvasElementBase {
+    type: "videoOverlay";
+    /** data: URL of the transparent WebM, so the element survives a reload. */
+    src: string;
+    /** Timeline seconds during which the overlay is visible. */
+    startTime: number;
+    endTime: number;
+    /** Composition id it was rendered from, for labelling in the layers panel. */
+    compositionId?: string;
+}
+
+export type CanvasElement = SvgElement | ImageElement | TextElement | VideoOverlayElement;
 
 export interface SvgCategory {
     id: string;
@@ -76,9 +93,9 @@ export interface ElementsMenuProps {
 export const PRESET_COLORS = ["#FFFFFF", "#000000", "#FF0000", "#00FF00", "#0000FF"];
 
 export const TEXT_PRESETS = [
-    { label: "Título", fontSize: 48, weight: "bold", sample: "Título" },
-    { label: "Subtítulo", fontSize: 32, weight: "medium", sample: "Subtítulo" },
-    { label: "Cuerpo", fontSize: 24, weight: "normal", sample: "Texto de cuerpo" },
+    { label: "Title", fontSize: 48, weight: "bold", sample: "Title" },
+    { label: "Subtitle", fontSize: 32, weight: "medium", sample: "Subtitle" },
+    { label: "Body", fontSize: 24, weight: "normal", sample: "Body text" },
     { label: "Caption", fontSize: 18, weight: "normal", sample: "Caption" },
 ] as const;
 

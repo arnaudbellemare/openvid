@@ -150,7 +150,13 @@ async function generateThumbnail(blob: Blob): Promise<string> {
     });
 }
 
-export async function addVideoToLibrary(file: File): Promise<LibraryVideo> {
+export async function addVideoToLibrary(
+    file: File,
+    options: {
+        cursorSamples?: import("@/types/cursor.types").CursorSample[];
+        keystrokes?: import("@/types/keystroke.types").KeystrokeEvent[];
+    } = {}
+): Promise<LibraryVideo> {
     const db = await openDB();
     const metadata = await getVideoMetadata(file);
     
@@ -181,6 +187,8 @@ export async function addVideoToLibrary(file: File): Promise<LibraryVideo> {
         thumbnailUrl,
         hasAudio,
         originalHasAudio: hasAudio,
+        cursorSamples: options.cursorSamples ?? [],
+        keystrokes: options.keystrokes ?? [],
     };
 
     return new Promise((resolve, reject) => {
@@ -200,6 +208,8 @@ export interface AddVideoWithMetadataOptions {
     width: number;
     height: number;
     hasAudio?: boolean;
+    cursorSamples?: import("@/types/cursor.types").CursorSample[];
+    keystrokes?: import("@/types/keystroke.types").KeystrokeEvent[];
 }
 
 export async function addVideoToLibraryWithMetadata(options: AddVideoWithMetadataOptions): Promise<LibraryVideo> {
@@ -235,6 +245,8 @@ export async function addVideoToLibraryWithMetadata(options: AddVideoWithMetadat
         thumbnailUrl,
         hasAudio: hasAudio,
         originalHasAudio: hasAudio,
+        cursorSamples: options.cursorSamples ?? [],
+        keystrokes: options.keystrokes ?? [],
     };
 
     return new Promise((resolve, reject) => {

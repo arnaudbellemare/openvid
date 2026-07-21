@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { saveUploadedVideo, getUploadedVideo, deleteUploadedVideo } from "@/lib/video-upload-cache";
-import type { AspectRatio } from "@/types";
+import type { AspectRatio, CameraConfig, CursorSample, KeystrokeEvent, RecordingInteraction } from "@/types";
 
 interface UploadedVideoData {
     url: string;
@@ -11,21 +11,27 @@ interface UploadedVideoData {
     width: number;
     height: number;
     timestamp: number;
+    interactions: RecordingInteraction[];
+    cursorSamples: CursorSample[];
+    keystrokes: KeystrokeEvent[];
+    cameraBlob: Blob | null;
+    cameraUrl: string | null;
+    cameraConfig: CameraConfig | null;
 }
 
 interface UseVideoUploadReturn {
-    uploadVideo: (file: File) => Promise<UploadedVideoData | null>;
+    uploadVideo: (file: File, interactions?: RecordingInteraction[], cursorSamples?: CursorSample[], keystrokes?: KeystrokeEvent[]) => Promise<UploadedVideoData | null>;
     loadUploadedVideo: () => Promise<UploadedVideoData | null>;
     clearUploadedVideo: () => Promise<void>;
     isUploading: boolean;
     uploadError: string | null;
 }
 
-const MAX_VIDEO_SIZE = 500 * 1024 * 1024; // 500MB
+const MAX_VIDEO_SIZE = 4 * 1024 * 1024 * 1024;
 const ALLOWED_VIDEO_TYPES = ["video/mp4", "video/webm", "video/quicktime", "video/x-matroska"];
 
 function mapAspectRatio(ratio: string): AspectRatio {
-    switch (ratio) {
+    switch (ratio.replace("/", ":")) {
         case "16:9": return "16:9";
         case "9:16": return "9:16";
         case "1:1": return "1:1";
@@ -39,20 +45,33 @@ export function useVideoUpload(): UseVideoUploadReturn {
     const [isUploading, setIsUploading] = useState(false);
     const [uploadError, setUploadError] = useState<string | null>(null);
 
-    const uploadVideo = useCallback(async (file: File): Promise<UploadedVideoData | null> => {
+    const uploadVideo = useCallback(async (
+        file: File,
+        interactions: RecordingInteraction[] = [],
+        cursorSamples: CursorSample[] = [],
+        keystrokes: KeystrokeEvent[] = []
+    ): Promise<UploadedVideoData | null> => {
         setIsUploading(true);
         setUploadError(null);
 
         try {
             if (!ALLOWED_VIDEO_TYPES.includes(file.type)) {
-                throw new Error("Formato de video no soportado. Use MP4, WebM o MOV.");
+                throw new Error("Unsupported video format. Use MP4, WebM, MOV, or MKV.");
             }
 
             if (file.size > MAX_VIDEO_SIZE) {
-                throw new Error("El video es demasiado grande. Máximo 500MB.");
+                throw new Error("This video is too large. The maximum size is 4 GB.");
             }
 
-            const cachedVideo = await saveUploadedVideo(file);
+            if (navigator.storage?.estimate) {
+                const estimate = await navigator.storage.estimate();
+                const available = (estimate.quota ?? 0) - (estimate.usage ?? 0);
+                if (estimate.quota && available < file.size * 1.2) {
+                    throw new Error("There is not enough local storage to import this video.");
+                }
+            }
+
+            const cachedVideo = await saveUploadedVideo(file, interactions, cursorSamples, keystrokes);
 
             const url = URL.createObjectURL(cachedVideo.blob);
             const videoId = `uploaded-${cachedVideo.uploadedAt}`;
@@ -66,9 +85,15 @@ export function useVideoUpload(): UseVideoUploadReturn {
                 width: cachedVideo.width,
                 height: cachedVideo.height,
                 timestamp: cachedVideo.uploadedAt,
+                interactions: cachedVideo.interactions ?? [],
+                cursorSamples: cachedVideo.cursorSamples ?? [],
+                keystrokes: cachedVideo.keystrokes ?? [],
+                cameraBlob: cachedVideo.cameraBlob ?? null,
+                cameraUrl: cachedVideo.cameraBlob ? URL.createObjectURL(cachedVideo.cameraBlob) : null,
+                cameraConfig: cachedVideo.cameraConfig ?? null,
             };
         } catch (error) {
-            const errorMessage = error instanceof Error ? error.message : "Error al subir el video";
+            const errorMessage = error instanceof Error ? error.message : "The video could not be uploaded.";
             setUploadError(errorMessage);
             console.error("Video upload error:", error);
             return null;
@@ -97,6 +122,12 @@ export function useVideoUpload(): UseVideoUploadReturn {
                 width: cachedVideo.width,
                 height: cachedVideo.height,
                 timestamp: cachedVideo.uploadedAt,
+                interactions: cachedVideo.interactions ?? [],
+                cursorSamples: cachedVideo.cursorSamples ?? [],
+                keystrokes: cachedVideo.keystrokes ?? [],
+                cameraBlob: cachedVideo.cameraBlob ?? null,
+                cameraUrl: cachedVideo.cameraBlob ? URL.createObjectURL(cachedVideo.cameraBlob) : null,
+                cameraConfig: cachedVideo.cameraConfig ?? null,
             };
         } catch (error) {
             console.error("Error loading uploaded video:", error);

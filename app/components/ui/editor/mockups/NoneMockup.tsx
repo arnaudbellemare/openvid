@@ -6,7 +6,7 @@ interface NoneMockupProps extends MockupRenderProps {
     roundedCorners?: number;
     shadows?: number;
 }
-export function NoneMockup({ children, config, className = "", roundedCorners = 12, shadows = 20 }: NoneMockupProps) {
+export function NoneMockup({ children, className = "", roundedCorners = 12, shadows = 20 }: NoneMockupProps) {
     return (
         <div
             className={`relative w-full h-full overflow-hidden ${className}`}

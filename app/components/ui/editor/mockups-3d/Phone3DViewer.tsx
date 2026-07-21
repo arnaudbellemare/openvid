@@ -587,7 +587,7 @@ function ModelScene({
       rootRef.current.rotation.z = initialRotationZ * DEG;
       invalidate();
     }
-  }, [initialRotationZ, invalidate]);
+  }, [initialRotationZ, invalidate, rootRef]);
 
   useEffect(() => {
     const composer = new EffectComposer(gl);

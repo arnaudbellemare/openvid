@@ -62,7 +62,6 @@ useGLTF.preload(MODEL_URL, DRACO_URL);
 
 function ModelScene({
   imageUrl,
-  imageMaskConfig,
   cropArea,
   initialRotationX = -58.23,
   initialRotationY = -29.82,

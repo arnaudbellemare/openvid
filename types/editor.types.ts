@@ -1,7 +1,11 @@
 import type { ZoomFragment } from "./zoom.types";
 import type { CanvasElement } from "./canvas-elements.types";
+import type { CursorConfig } from "./cursor.types";
+import type { VideoTrackClip } from "./video-track.types";
+import type { KeystrokeConfig } from "./keystroke.types";
+import type { CaptionConfig, CaptionCue } from "./caption.types";
 
-export type Tool = "screenshot" | "elements" | "audio" | "zoom" | "mockup" | "cursor" | "video" | "camera" | "history" | "motion";
+export type Tool = "screenshot" | "elements" | "audio" | "zoom" | "mockup" | "cursor" | "captions" | "video" | "camera" | "history" | "motion" | "titles";
 
 export type BackgroundTab = "wallpaper" | "image" | "color";
 
@@ -126,4 +130,9 @@ export interface VideoCanvasProps {
     onPaddingChange?: (value: number) => void;
     imageZoomScale?: number;
     onImageZoomScaleChange?: (scale: number) => void;
+    videoClips?: VideoTrackClip[];
+    cursorConfig?: CursorConfig;
+    keystrokeConfig?: KeystrokeConfig;
+    captionCues?: CaptionCue[];
+    captionConfig?: CaptionConfig;
 }

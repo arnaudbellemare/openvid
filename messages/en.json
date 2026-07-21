@@ -33,11 +33,11 @@
     "lastUpdated": "Last updated: {date}",
     "intro": {
       "title": "Introduction",
-      "content": "At openvid, we respect your privacy and are committed to protecting your personal information. This policy describes how we collect, use, and protect your data when you use our platform."
+      "content": "At Recorder, we respect your privacy and are committed to protecting your personal information. This policy describes how we collect, use, and protect your data when you use our platform."
     },
     "collection": {
       "title": "Information We Collect",
-      "content": "We collect the following information when you use openvid:",
+      "content": "We collect the following information when you use Recorder:",
       "items": [
         "Account information (email, name) if you register via Google",
         "Usage and analytics data to improve the experience",
@@ -115,7 +115,7 @@
     },
     "acceptance": {
       "title": "Acceptance",
-      "content": "By using openvid, you also accept our <terms>Terms of Service</terms>.",
+      "content": "By using Recorder, you also accept our <terms>Terms of Service</terms>.",
       "termsLink": "Terms of Service"
     }
   },
@@ -125,11 +125,11 @@
     "lastUpdated": "Last updated: {date}",
     "acceptance": {
       "title": "Acceptance of Terms",
-      "content": "By accessing and using openvid, you agree to be legally bound by these terms of service. If you do not agree with any part of these terms, you should not use our platform."
+      "content": "By accessing and using Recorder, you agree to be legally bound by these terms of service. If you do not agree with any part of these terms, you should not use our platform."
     },
     "description": {
       "title": "Service Description",
-      "content": "Openvid is a web application for video editing that allows users to:",
+      "content": "Recorder is a web application for video editing that allows users to:",
       "items": [
         "Record the screen directly from the browser",
         "Edit videos with professional tools",
@@ -148,7 +148,7 @@
     },
     "acceptable": {
       "title": "Acceptable Use",
-      "content": "By using openvid, you agree to:",
+      "content": "By using Recorder, you agree to:",
       "items": [
         "Not upload illegal, offensive, or copyright-infringing content",
         "Not attempt to compromise the service's security",
@@ -158,11 +158,11 @@
     },
     "intellectual": {
       "title": "Intellectual Property",
-      "content": "You retain all rights to the content you upload to openvid. We only process your videos temporarily to provide the editing service. We do not store or share your content without your explicit consent."
+      "content": "You retain all rights to the content you upload to Recorder. We only process your videos temporarily to provide the editing service. We do not store or share your content without your explicit consent."
     },
     "limitation": {
       "title": "Limitation of Liability",
-      "content": "Openvid is provided \"as is\" without warranties of any kind. We are not responsible for:",
+      "content": "Recorder is provided \"as is\" without warranties of any kind. We are not responsible for:",
       "items": [
         "Loss of data or content",
         "Service interruptions",
@@ -183,14 +183,14 @@
       "content": "If you have questions about these terms, you can contact us through our GitHub repository."
     },
     "acceptance2": {
-      "content": "By using openvid, you also accept our <privacy>Privacy Policy</privacy>.",
+      "content": "By using Recorder, you also accept our <privacy>Privacy Policy</privacy>.",
       "privacyLink": "Privacy Policy"
     }
   },
   "hero": {
-    "title": "Create demos and <screen>screen</screen>",
-    "titleHighlight": "in 4K quality  ",
-    "description": "Add smooth zooms, mockups, customize backgrounds, camera, audio, elements, and export professional demos.",
+    "title": "Record your <screen>screen</screen>.",
+    "titleHighlight": "Make it presentation-ready.",
+    "description": "Capture, trim, caption, zoom, and export a polished product story from one private workspace.",
     "uploadButton": "Upload video",
     "uploadButtonDragging": "Drop your video here",
     "uploadButtonUploading": "Uploading...",
@@ -221,7 +221,7 @@
           "browserTab": "Brave Tab",
           "window": "Window",
           "fullscreen": "Entire screen",
-          "tabTitle": "openvid - Create shots...",
+          "tabTitle": "Recorder - Create shots...",
           "codeTitle": "RecordingSteps.tsx",
           "shareAudio": "Also share system audio",
           "share": "Share",
@@ -232,7 +232,7 @@
         "title": "Hide distractions",
         "description": "When sharing your screen, your browser will automatically show a floating bar notifying that the capture is active. Click <hide>Hide</hide> to make sure it doesn't appear in your final video.",
         "visual": {
-          "barText": "https://openvid.dev is sharing a window.",
+          "barText": "Recorder is sharing a window.",
           "stop": "Stop sharing",
           "hide": "Hide"
         }
@@ -257,15 +257,23 @@
     "overlay": {
       "countdown": {
         "title": "Switch tabs now!",
-        "subtitle": "Recording will start on the screen you selected."
+        "subtitle": "Recording will start on the screen you selected.",
+        "cancel": "Cancel recording"
       },
       "recording": {
         "status": "Recording",
+        "paused": "Paused",
+        "pause": "Pause",
+        "resume": "Resume",
         "stop": "Stop"
       },
       "processing": {
         "title": "Processing your recording",
         "subtitle": "Preparing your video for the editor..."
+      },
+      "error": {
+        "title": "Recording problem",
+        "dismiss": "Dismiss"
       }
     }
   },
@@ -283,7 +291,8 @@
     },
     "errors": {
       "generic": "Error signing in. Please try again.",
-      "signIn": "Error signing in with {provider}"
+      "signIn": "Error signing in with {provider}",
+      "unavailable": "Sign-in is not configured for this deployment."
     }
   },
   "placeholder": {
@@ -321,10 +330,10 @@
   },
   "donation": {
     "title": "Buy me a coffee",
-    "description": "Support the openvid project",
+    "description": "Support the Recorder project",
     "page": {
       "title": "Support the development",
-      "description": "Openvid is an open-source tool. Your contribution allows us to keep the servers running and continue developing new features.",
+      "description": "Recorder is an open-source tool. Your contribution allows us to keep the servers running and continue developing new features.",
       "backHome": "Back to Home",
       "methods": "Methods",
       "copy": "Copy",
@@ -363,14 +372,45 @@
     "preview": {
       "initialPosition": "Initial position"
     },
+    "captureMode": {
+      "title": "Capture quality",
+      "description": "Use native capture for full-resolution macOS recordings and editable input effects.",
+      "browser": "Browser",
+      "browserHint": "Works anywhere",
+      "native": "Native macOS",
+      "nativeHint": "Maximum quality",
+      "recommended": "Best",
+      "unavailable": "Native capture is unavailable.",
+      "source": "Display or window",
+      "refresh": "Refresh",
+      "loading": "Loading…",
+      "sourcesError": "Could not load displays and windows.",
+      "chooseSource": "Choose a display or window",
+      "display": "Display",
+      "editableCursor": "Editable cursor track",
+      "keystrokes": "Privacy-safe shortcut keys",
+      "defaultMicHint": "Native capture uses the current macOS default microphone.",
+      "nativePreview": "Recorded locally at native quality, with cursor and shortcut metadata kept independently editable.",
+      "systemAudioChip": "System audio",
+      "metadataChip": "Editable metadata",
+      "presenterChip": "Presenter track",
+      "presenterCamera": "Record your webcam as a separate synchronized and editable presenter track."
+    },
     "camera": {
       "title": "Camera",
       "description": "Add a bubble with your webcam.",
       "permissionDenied": "Camera access denied. Hover here to see how to fix it.",
+      "permissionTimeout": "Camera permission did not respond. Check the browser prompt and try again.",
       "errorGeneric": "Could not access the camera. Check your connection.",
       "selectPlaceholder": "Select camera",
       "default": "Default camera",
       "shape": "Shape",
+      "layout": "Presenter layout",
+      "layouts": {
+        "square": "Bubble",
+        "portrait": "Portrait",
+        "landscape": "Wide"
+      },
       "size": "Size",
       "mirror": "Mirror horizontally"
     },
@@ -378,6 +418,7 @@
       "title": "Microphone",
       "description": "Record your voice on the same track.",
       "errorGeneric": "Could not access the microphone.",
+      "permissionTimeout": "Microphone permission did not respond. Check the browser prompt and try again.",
       "selectPlaceholder": "Select microphone",
       "default": " microphone"
     },
@@ -387,7 +428,8 @@
     },
     "actions": {
       "cancel": "Cancel",
-      "shareScreen": "Share screen"
+      "shareScreen": "Share screen",
+      "startNative": "Start native recording"
     },
     "shapes": {
       "circle": "Circle",
@@ -427,8 +469,27 @@
       "audio": "Audio",
       "zoom": "Zoom",
       "cursor": "Cursor",
-      "camera": "Camera"
+      "camera": "Camera",
+      "titles": "Titles"
     }
+  },
+  "mobileToolsMenu": {
+    "open": "Open tools menu",
+    "title": "Tools",
+    "description": "Choose an editing tool or upload a video.",
+    "close": "Close tools menu",
+    "closePanel": "Close control panel",
+    "panelDescription": "Adjust {tool} settings.",
+    "loadingPanel": "Loading panel…",
+    "background": "Background",
+    "elements": "Elements",
+    "audio": "Audio",
+    "zoom": "Zoom",
+    "mockup": "Mockup",
+    "cursor": "Cursor",
+    "uploadVideo": "Upload video",
+    "uploading": "Uploading...",
+    "titles": "Titles"
   },
   "toolsSidebar": {
     "tools": {
@@ -437,13 +498,15 @@
       "videos": "Video",
       "elements": "Elements",
       "audio": "Audio",
+      "captions": "Captions",
       "zoom": "Zoom",
       "camera": "Camera",
       "cursor": "Cursor",
       "toolbar": "Tools toolbar",
       "soon": "Soon",
       "motion": "Motion",
-      "newTool": "New"
+      "newTool": "New",
+      "titles": "Titles"
     },
     "popovers": {
       "background": {
@@ -465,6 +528,10 @@
       "audio": {
         "title": "Tracks & Effects",
         "description": "Sync background music tracks or sound effects"
+      },
+      "captions": {
+        "title": "Captions",
+        "description": "Import, edit, style, and export timed subtitles"
       },
       "zoom": {
         "title": "Dynamic Zoom",
@@ -697,6 +764,8 @@
     },
     "actions": {
       "add": "Add",
+      "addToTrack": "Add {name} to the timeline",
+      "removeFromTrack": "Remove {name} from the timeline",
       "mute": "Mute",
       "unmute": "Unmute",
       "delete": "Delete video"
@@ -740,6 +809,25 @@
     "text": {
       "content": "Content",
       "placeholder": "Type your text...",
+      "default": "Text",
+      "presetLabels": {
+        "title": {
+          "label": "Title",
+          "sample": "Title"
+        },
+        "subtitle": {
+          "label": "Subtitle",
+          "sample": "Subtitle"
+        },
+        "body": {
+          "label": "Body",
+          "sample": "Body text"
+        },
+        "caption": {
+          "label": "Caption",
+          "sample": "Caption"
+        }
+      },
       "presets": "Presets",
       "size": "Size",
       "font": "Font",
@@ -821,6 +909,7 @@
       "description": "Enable the camera when starting a new recording to see it here."
     },
     "shape": "Shape",
+    "layout": "Presenter layout",
     "position": "Position",
     "customPosition": "Custom position (drag the camera on the canvas).",
     "size": "Size",
@@ -830,12 +919,49 @@
       "circle": "Circle",
       "square": "Square"
     },
+    "layouts": {
+      "square": "Bubble",
+      "portrait": "Portrait",
+      "landscape": "Wide"
+    },
     "corners": {
       "top-left": "Top left",
       "top-right": "Top right",
       "bottom-left": "Bottom left",
       "bottom-right": "Bottom right"
     }
+  },
+  "smartTrim": {
+    "title": "Smart Trim",
+    "close": "Close Smart Trim",
+    "analyzing": "Listening for dead sections…",
+    "localOnly": "Audio analysis stays entirely on this device.",
+    "errors": {
+      "analysis": "The audio track could not be analyzed."
+    },
+    "summary": {
+      "sections": "Cuts",
+      "removed": "Time saved",
+      "result": "New length"
+    },
+    "controls": {
+      "minimum": "Minimum silence",
+      "padding": "Speech padding",
+      "sensitivity": "Sensitivity"
+    },
+    "review": "Review suggested cuts",
+    "select": {
+      "all": "Select all",
+      "none": "Select none"
+    },
+    "empty": {
+      "title": "No dead sections found",
+      "description": "Try increasing sensitivity or lowering the minimum silence."
+    },
+    "section": "Dead section {index}",
+    "nonDestructive": "The original media remains untouched.",
+    "cancel": "Cancel",
+    "apply": "Remove {count} sections"
   },
   "editor": {
     "topBar": {
@@ -928,6 +1054,22 @@
       "recommended": "Recommended",
       "noTransparency": "No transparency",
       "transparentInfo": "Transparent background is only kept in PNG and WebP formats.",
+      "formats": {
+        "png": "Lossless with transparency",
+        "avif": "Best modern compression",
+        "webp": "Efficient compression",
+        "jpeg": "Universal compatibility"
+      },
+      "quality": {
+        "ultra4x": "4K Ultra (4x)",
+        "retina2x": "HD Retina (2x)",
+        "original": "Original (1x)",
+        "high4x": "4K High Quality (4x)",
+        "high2x": "HD High Quality (2x)",
+        "originalHigh": "Original High (1x)",
+        "originalMedium": "Original Medium (1x)",
+        "originalCompressed": "Original Compressed (1x)"
+      },
       "presets": {
         "png4x": {
           "label": "PNG 4x (Ultra)"
@@ -1075,6 +1217,10 @@
     "split": {
       "clip": "Split clip"
     },
+    "smartTrim": {
+      "tooltip": "Automatically remove silence",
+      "button": "Smart Trim"
+    },
     "transport": {
       "group": "Transport controls",
       "currentTime": "Current time: {time}",
@@ -1146,9 +1292,21 @@
     "deleteAction": "Delete audio",
     "noTracks": "No audio tracks",
     "noTracksHint": "Upload an audio file to automatically add it to the timeline",
+    "studio": {
+      "title": "Studio Audio",
+      "description": "Clean dialogue locally during export. Your audio never leaves this device.",
+      "enable": "Enable Studio Audio",
+      "noiseReduction": "Reduce background noise",
+      "voiceClarity": "Improve speech clarity",
+      "loudnessNormalization": "Normalize loudness",
+      "intensity": "Cleanup intensity",
+      "exportNote": "Non-destructive · applied only to the exported file"
+    },
     "errors": {
       "unsupportedFormat": "Unsupported audio format. Please use MP3, WAV, OGG, AAC, or M4A.",
-      "fileTooLarge": "File is too large. Maximum size is 10MB."
+      "fileTooLarge": "File is too large. Maximum size is 10MB.",
+      "maxTracks": "A maximum of {count} audio tracks is allowed.",
+      "uploadFailed": "The audio could not be uploaded. Please try again."
     }
   },
   "exportOverlay": {
@@ -1276,8 +1434,177 @@
       }
     }
   },
+  "shares": {
+    "button": "Share",
+    "title": "Publish review link",
+    "description": "Render the finished video, upload it securely, and share one private link.",
+    "signIn": "Sign in",
+    "signInDescription": "Sign in before publishing so only you can revoke your links.",
+    "name": "Link title",
+    "placeholder": "Product walkthrough",
+    "expiration": "Expires",
+    "oneDay": "After 1 day",
+    "sevenDays": "After 7 days",
+    "thirtyDays": "After 30 days",
+    "never": "Never",
+    "downloads": "Show download button",
+    "publish": "Render and publish",
+    "loading": "Loading links…",
+    "empty": "No published links yet.",
+    "inactive": "Inactive",
+    "expires": "Expires {date}",
+    "noExpiry": "No expiry",
+    "copy": "Copy link for {title}",
+    "revoke": "Revoke {title}",
+    "published": "Published “{title}”.",
+    "copied": "Copied link for “{title}”.",
+    "revoked": "Revoked “{title}”.",
+    "loadError": "Could not load review links.",
+    "publishError": "Could not publish this recording.",
+    "revokeError": "Could not revoke this link.",
+    "privacy": "Videos use resumable encrypted transfer and private storage. Viewer URLs expire hourly; the review link remains stable until you revoke or expire it.",
+    "phases": {
+      "rendering": "Rendering final video",
+      "uploading": "Uploading securely",
+      "publishing": "Creating review link",
+      "complete": "Published"
+    }
+  },
+  "shareViewer": {
+    "privateLink": "Private review link",
+    "unavailable": "Share unavailable",
+    "published": "Published {date}",
+    "download": "Download video",
+    "notice": "This link can expire or be revoked by its owner. Recorder does not expose the editable project or source recordings."
+  },
+  "presets": {
+    "button": "Presets",
+    "title": "Presentation presets",
+    "description": "Reuse your visual, camera, caption, cursor, and Studio Audio settings.",
+    "name": "Preset name",
+    "placeholder": "Product launch",
+    "save": "Save",
+    "import": "Import preset",
+    "empty": "No saved presets yet.",
+    "privacy": "Stored on this device. Export a preset file to share it without sharing any recording media.",
+    "saved": "Saved “{name}”.",
+    "imported": "Imported “{name}”.",
+    "exported": "Exported “{name}”.",
+    "applied": "Applied “{name}”.",
+    "deleted": "Deleted “{name}”.",
+    "nameRequired": "Enter a preset name.",
+    "tooLarge": "This preset file is too large.",
+    "invalid": "This preset file could not be read.",
+    "export": "Export {name}",
+    "delete": "Delete {name}"
+  },
+  "captions": {
+    "title": "Captions",
+    "local": "Editable and rendered locally",
+    "import": "Import SRT/VTT",
+    "add": "Add at playhead",
+    "imported": "Imported {count} captions.",
+    "noCues": "No valid captions were found.",
+    "invalidFile": "This caption file could not be read.",
+    "show": "Show captions",
+    "style": "Style",
+    "position": "Position",
+    "animation": "Animation",
+    "positions": {
+      "top": "Top",
+      "center": "Center",
+      "bottom": "Bottom"
+    },
+    "animations": {
+      "none": "None",
+      "fade": "Fade",
+      "pop": "Pop"
+    },
+    "textColor": "Text color",
+    "backgroundColor": "Background",
+    "size": "Text size",
+    "backgroundOpacity": "Background opacity",
+    "cues": "Timeline captions",
+    "empty": "Import an SRT/VTT file or add a caption at the playhead.",
+    "cueText": "Caption text",
+    "start": "Caption start",
+    "end": "Caption end",
+    "delete": "Delete caption",
+    "transcription": {
+      "title": "Local transcript",
+      "description": "Generate editable captions with Whisper directly on this device.",
+      "language": "Spoken language",
+      "generate": "Generate locally",
+      "cancel": "Cancel transcription",
+      "cancelled": "Transcription cancelled.",
+      "complete": "Generated {count} editable captions.",
+      "empty": "No speech was detected.",
+      "error": "Local transcription could not be completed.",
+      "modelNote": "The first run downloads a compact model. Raw audio is never uploaded.",
+      "languages": {
+        "auto": "Detect automatically",
+        "english": "English",
+        "spanish": "Spanish",
+        "russian": "Russian",
+        "korean": "Korean"
+      },
+      "phases": {
+        "decoding": "Preparing audio",
+        "loading": "Loading local model",
+        "transcribing": "Transcribing on device",
+        "complete": "Complete"
+      }
+    }
+  },
+  "cursorMenu": {
+    "title": "Cursor",
+    "cursorSection": "Pointer",
+    "keystrokeSection": "Keystrokes",
+    "visible": "Show cursor",
+    "size": "Cursor size",
+    "smoothing": "Motion smoothing",
+    "clickEffect": "Click emphasis",
+    "hideWhenIdle": "Hide when idle",
+    "idleTimeout": "Idle delay",
+    "showKeystrokes": "Show shortcuts",
+    "keystrokeSize": "Keycap size",
+    "linger": "Display time",
+    "backgroundOpacity": "Keycap background",
+    "positions": {
+      "top": "Top",
+      "bottom": "Bottom"
+    },
+    "unavailable": {
+      "title": "No editable cursor track",
+      "description": "Record with the Recorder macOS companion and import its sidecar to customize cursor motion."
+    }
+  },
   "dropImage": {
     "title": "Drop the image"
+  },
+  "browserPermission": {
+    "instruction": "Click the icon above and enable your camera.",
+    "secure": "Connection is secure",
+    "camera": "Camera",
+    "blocked": "Access is blocked",
+    "microphone": "Microphone",
+    "inUse": "In use",
+    "popups": "Pop-ups",
+    "allowed": "Allowed (default)"
+  },
+  "contextMenu": {
+    "bringToFront": "Bring to front",
+    "sendBackward": "Send backward",
+    "deleteLayer": "Delete layer",
+    "group": "Group ({count})",
+    "ungroup": "Ungroup",
+    "deleteLayers": "Delete {count} layers"
+  },
+  "recordingTitles": {
+    "idle": "Recorder — ready to capture",
+    "countdown": "Recording in {count}…",
+    "recording": "Recording {time}s",
+    "processing": "⏳ Processing video…"
   },
   "audioTrimModal": {
     "title": "Trim audio",
@@ -1288,5 +1615,37 @@
     "duration": "Duration",
     "cancel": "Cancel",
     "apply": "Apply trim"
+  },
+  "titles": {
+    "tool": "Titles",
+    "templates": {
+      "title-card": "Title card",
+      "chapter": "Chapter",
+      "outro": "Outro",
+      "lower-third": "Lower third"
+    },
+    "fields": {
+      "title": "Title",
+      "subtitle": "Subtitle",
+      "index": "Number",
+      "headline": "Headline",
+      "cta": "Call to action",
+      "name": "Name",
+      "role": "Role",
+      "accent": "Accent",
+      "background": "Background"
+    },
+    "duration": "Duration — {seconds}s",
+    "addClip": "Add to timeline",
+    "addOverlay": "Add as overlay",
+    "rendering": "Rendering…",
+    "renderFailed": "The title could not be rendered.",
+    "templatesLabel": "Title templates",
+    "hintClip": "Rendered locally with Remotion, then added to the video track as a clip. Editing the text afterwards means rendering a new title.",
+    "hintOverlay": "Rendered locally with Remotion as a transparent, animated clip, then composited over the recording. It appears at the playhead for the chosen duration and can be dragged, resized and reordered.",
+    "timingTitle": "Overlay timing",
+    "startsAt": "Starts at {seconds}s",
+    "showsFor": "Shows for {seconds}s",
+    "timingHint": "Retimes the selected overlay on the timeline."
   }
 }

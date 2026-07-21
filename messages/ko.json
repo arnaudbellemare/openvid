@@ -33,11 +33,11 @@
     "lastUpdated": "최종 업데이트: {date}",
     "intro": {
       "title": "소개",
-      "content": "openvid는 사용자의 개인정보를 존중하며 이를 보호하기 위해 최선을 다하고 있습니다. 이 정책은 사용자가 저희 플랫폼을 이용할 때 데이터를 수집, 사용, 보호하는 방법을 설명합니다."
+      "content": "Recorder는 사용자의 개인정보를 존중하며 이를 보호하기 위해 최선을 다하고 있습니다. 이 정책은 사용자가 저희 플랫폼을 이용할 때 데이터를 수집, 사용, 보호하는 방법을 설명합니다."
     },
     "collection": {
       "title": "수집하는 정보",
-      "content": "openvid를 이용할 때 다음과 같은 정보를 수집합니다:",
+      "content": "Recorder를 이용할 때 다음과 같은 정보를 수집합니다:",
       "items": [
         "Google로 가입한 경우 계정 정보(이메일, 이름)",
         "경험 개선을 위한 사용 및 분석 데이터",
@@ -115,7 +115,7 @@
     },
     "acceptance": {
       "title": "동의",
-      "content": "openvid를 이용함으로써 저희 <terms>이용약관</terms>에도 동의하게 됩니다.",
+      "content": "Recorder를 이용함으로써 저희 <terms>이용약관</terms>에도 동의하게 됩니다.",
       "termsLink": "이용약관"
     }
   },
@@ -125,11 +125,11 @@
     "lastUpdated": "최종 업데이트: {date}",
     "acceptance": {
       "title": "약관 동의",
-      "content": "openvid에 접속하여 이용함으로써 사용자는 본 이용약관에 법적으로 구속되는 것에 동의합니다. 본 약관의 어느 부분에라도 동의하지 않는 경우 저희 플랫폼을 이용해서는 안 됩니다."
+      "content": "Recorder에 접속하여 이용함으로써 사용자는 본 이용약관에 법적으로 구속되는 것에 동의합니다. 본 약관의 어느 부분에라도 동의하지 않는 경우 저희 플랫폼을 이용해서는 안 됩니다."
     },
     "description": {
       "title": "서비스 설명",
-      "content": "openvid는 다음과 같은 기능을 제공하는 동영상 편집 웹 애플리케이션입니다:",
+      "content": "Recorder는 다음과 같은 기능을 제공하는 동영상 편집 웹 애플리케이션입니다:",
       "items": [
         "브라우저에서 직접 화면 녹화",
         "전문 도구로 동영상 편집",
@@ -148,7 +148,7 @@
     },
     "acceptable": {
       "title": "허용되는 이용",
-      "content": "openvid를 이용함으로써 사용자는 다음 사항에 동의합니다:",
+      "content": "Recorder를 이용함으로써 사용자는 다음 사항에 동의합니다:",
       "items": [
         "불법적이거나 불쾌감을 주거나 저작권을 침해하는 콘텐츠를 업로드하지 않음",
         "서비스 보안을 침해하려는 시도를 하지 않음",
@@ -158,11 +158,11 @@
     },
     "intellectual": {
       "title": "지적재산권",
-      "content": "사용자는 openvid에 업로드한 콘텐츠에 대한 모든 권리를 보유합니다. 저희는 편집 서비스를 제공하기 위해 동영상을 일시적으로만 처리합니다. 사용자의 명시적 동의 없이는 콘텐츠를 저장하거나 공유하지 않습니다."
+      "content": "사용자는 Recorder에 업로드한 콘텐츠에 대한 모든 권리를 보유합니다. 저희는 편집 서비스를 제공하기 위해 동영상을 일시적으로만 처리합니다. 사용자의 명시적 동의 없이는 콘텐츠를 저장하거나 공유하지 않습니다."
     },
     "limitation": {
       "title": "책임의 제한",
-      "content": "openvid는 어떠한 보증도 없이 \"있는 그대로\" 제공됩니다. 저희는 다음 사항에 대해 책임을 지지 않습니다:",
+      "content": "Recorder는 어떠한 보증도 없이 \"있는 그대로\" 제공됩니다. 저희는 다음 사항에 대해 책임을 지지 않습니다:",
       "items": [
         "데이터 또는 콘텐츠의 손실",
         "서비스 중단",
@@ -183,7 +183,7 @@
       "content": "본 약관에 대해 궁금한 점이 있으면 GitHub 저장소를 통해 문의해 주세요."
     },
     "acceptance2": {
-      "content": "openvid를 이용함으로써 저희 <privacy>개인정보 처리방침</privacy>에도 동의하게 됩니다.",
+      "content": "Recorder를 이용함으로써 저희 <privacy>개인정보 처리방침</privacy>에도 동의하게 됩니다.",
       "privacyLink": "개인정보 처리방침"
     }
   },
@@ -221,7 +221,7 @@
           "browserTab": "Brave 탭",
           "window": "창",
           "fullscreen": "전체 화면",
-          "tabTitle": "openvid - 촬영 만들기...",
+          "tabTitle": "Recorder - 촬영 만들기...",
           "codeTitle": "RecordingSteps.tsx",
           "shareAudio": "시스템 오디오도 함께 공유",
           "share": "공유",
@@ -232,7 +232,7 @@
         "title": "방해 요소 숨기기",
         "description": "화면을 공유하면 브라우저에서 캡처가 진행 중임을 알리는 플로팅 바가 자동으로 표시됩니다. 최종 영상에 나오지 않도록 <hide>숨기기</hide>를 클릭하세요.",
         "visual": {
-          "barText": "https://openvid.dev이(가) 창을 공유하고 있습니다.",
+          "barText": "Recorder가 창을 공유하고 있습니다.",
           "stop": "공유 중지",
           "hide": "숨기기"
         }
@@ -257,15 +257,23 @@
     "overlay": {
       "countdown": {
         "title": "지금 탭을 전환하세요!",
-        "subtitle": "선택한 화면에서 녹화가 시작됩니다."
+        "subtitle": "선택한 화면에서 녹화가 시작됩니다.",
+        "cancel": "녹화 취소"
       },
       "recording": {
         "status": "녹화 중",
+        "paused": "일시 정지됨",
+        "pause": "일시 정지",
+        "resume": "계속",
         "stop": "중지"
       },
       "processing": {
         "title": "녹화 영상 처리 중",
         "subtitle": "에디터에서 사용할 동영상을 준비하고 있습니다..."
+      },
+      "error": {
+        "title": "녹화 문제",
+        "dismiss": "닫기"
       }
     }
   },
@@ -283,7 +291,8 @@
     },
     "errors": {
       "generic": "로그인 중 오류가 발생했습니다. 다시 시도해 주세요.",
-      "signIn": "{provider}로 로그인하는 중 오류가 발생했습니다"
+      "signIn": "{provider}로 로그인하는 중 오류가 발생했습니다",
+      "unavailable": "이 배포에는 로그인이 구성되어 있지 않습니다."
     }
   },
   "placeholder": {
@@ -321,10 +330,10 @@
   },
   "donation": {
     "title": "커피 한 잔 후원하기",
-    "description": "Openvid 프로젝트를 후원해 주세요",
+    "description": "Recorder 프로젝트를 후원해 주세요",
     "page": {
       "title": "개발 후원하기",
-      "description": "openvid는 오픈소스 도구입니다. 여러분의 후원 덕분에 서버를 유지하고 새로운 기능을 계속 개발할 수 있습니다.",
+      "description": "Recorder는 오픈소스 도구입니다. 여러분의 후원 덕분에 서버를 유지하고 새로운 기능을 계속 개발할 수 있습니다.",
       "backHome": "홈으로 돌아가기",
       "methods": "후원 방법",
       "copy": "복사",
@@ -363,14 +372,45 @@
     "preview": {
       "initialPosition": "초기 위치"
     },
+    "captureMode": {
+      "title": "캡처 품질",
+      "description": "최대 해상도 macOS 녹화와 편집 가능한 입력 효과에는 네이티브 캡처를 사용하세요.",
+      "browser": "브라우저",
+      "browserHint": "어디서나 작동",
+      "native": "macOS 네이티브",
+      "nativeHint": "최고 품질",
+      "recommended": "추천",
+      "unavailable": "네이티브 캡처를 사용할 수 없습니다.",
+      "source": "디스플레이 또는 창",
+      "refresh": "새로고침",
+      "loading": "불러오는 중…",
+      "sourcesError": "디스플레이와 창을 불러오지 못했습니다.",
+      "chooseSource": "디스플레이 또는 창 선택",
+      "display": "디스플레이",
+      "editableCursor": "편집 가능한 커서 트랙",
+      "keystrokes": "개인정보 보호 단축키",
+      "defaultMicHint": "네이티브 캡처는 현재 macOS 기본 마이크를 사용합니다.",
+      "nativePreview": "커서와 단축키 메타데이터를 별도로 편집 가능한 상태로 유지하며 네이티브 품질로 로컬 녹화합니다.",
+      "systemAudioChip": "시스템 오디오",
+      "metadataChip": "편집 가능한 메타데이터",
+      "presenterChip": "발표자 트랙",
+      "presenterCamera": "웹캠을 별도로 동기화되고 편집 가능한 발표자 트랙으로 녹화합니다."
+    },
     "camera": {
       "title": "카메라",
       "description": "웹캠으로 버블을 추가하세요.",
       "permissionDenied": "카메라 접근이 거부되었습니다. 여기에 마우스를 올려 해결 방법을 확인하세요.",
+      "permissionTimeout": "카메라 권한 요청이 응답하지 않았습니다. 브라우저 메시지를 확인하고 다시 시도하세요.",
       "errorGeneric": "카메라에 접근할 수 없습니다. 연결 상태를 확인하세요.",
       "selectPlaceholder": "카메라 선택",
       "default": "기본 카메라",
       "shape": "모양",
+      "layout": "발표자 레이아웃",
+      "layouts": {
+        "square": "버블",
+        "portrait": "세로",
+        "landscape": "와이드"
+      },
       "size": "크기",
       "mirror": "좌우 반전"
     },
@@ -378,6 +418,7 @@
       "title": "마이크",
       "description": "동일한 트랙에 음성을 녹음합니다.",
       "errorGeneric": "마이크에 접근할 수 없습니다.",
+      "permissionTimeout": "마이크 권한 요청이 응답하지 않았습니다. 브라우저 메시지를 확인하고 다시 시도하세요.",
       "selectPlaceholder": "마이크 선택",
       "default": " 마이크"
     },
@@ -387,7 +428,8 @@
     },
     "actions": {
       "cancel": "취소",
-      "shareScreen": "화면 공유"
+      "shareScreen": "화면 공유",
+      "startNative": "네이티브 녹화 시작"
     },
     "shapes": {
       "circle": "원형",
@@ -427,8 +469,27 @@
       "audio": "오디오",
       "zoom": "확대",
       "cursor": "커서",
-      "camera": "카메라"
+      "camera": "카메라",
+      "titles": "타이틀"
     }
+  },
+  "mobileToolsMenu": {
+    "open": "도구 메뉴 열기",
+    "title": "도구",
+    "description": "편집 도구를 선택하거나 동영상을 업로드하세요.",
+    "close": "도구 메뉴 닫기",
+    "closePanel": "제어판 닫기",
+    "panelDescription": "{tool} 설정을 조정합니다.",
+    "loadingPanel": "패널 불러오는 중…",
+    "background": "배경",
+    "elements": "요소",
+    "audio": "오디오",
+    "zoom": "확대/축소",
+    "mockup": "목업",
+    "cursor": "커서",
+    "uploadVideo": "동영상 업로드",
+    "uploading": "업로드 중...",
+    "titles": "타이틀"
   },
   "toolsSidebar": {
     "tools": {
@@ -437,13 +498,15 @@
       "videos": "동영상",
       "elements": "요소",
       "audio": "오디오",
+      "captions": "자막",
       "zoom": "확대",
       "camera": "카메라",
       "cursor": "커서",
       "toolbar": "도구 모음",
       "soon": "출시 예정",
       "motion": "모션",
-      "newTool": "신규"
+      "newTool": "신규",
+      "titles": "타이틀"
     },
     "popovers": {
       "background": {
@@ -465,6 +528,10 @@
       "audio": {
         "title": "트랙 및 효과",
         "description": "배경 음악 트랙이나 효과음을 동기화하세요"
+      },
+      "captions": {
+        "title": "자막",
+        "description": "시간 자막을 가져오고 편집하고 꾸며서 내보내세요"
       },
       "zoom": {
         "title": "다이내믹 줌",
@@ -697,6 +764,8 @@
     },
     "actions": {
       "add": "추가",
+      "addToTrack": "{name}을 타임라인에 추가",
+      "removeFromTrack": "타임라인에서 {name} 제거",
       "mute": "음소거",
       "unmute": "음소거 해제",
       "delete": "동영상 삭제"
@@ -740,6 +809,25 @@
     "text": {
       "content": "내용",
       "placeholder": "텍스트를 입력하세요...",
+      "default": "텍스트",
+      "presetLabels": {
+        "title": {
+          "label": "제목",
+          "sample": "제목"
+        },
+        "subtitle": {
+          "label": "부제목",
+          "sample": "부제목"
+        },
+        "body": {
+          "label": "본문",
+          "sample": "본문 텍스트"
+        },
+        "caption": {
+          "label": "캡션",
+          "sample": "캡션"
+        }
+      },
       "presets": "프리셋",
       "size": "크기",
       "font": "글꼴",
@@ -821,6 +909,7 @@
       "description": "새 녹화를 시작할 때 카메라를 활성화하면 여기에 표시됩니다."
     },
     "shape": "모양",
+    "layout": "발표자 레이아웃",
     "position": "위치",
     "customPosition": "사용자 지정 위치(캔버스에서 카메라를 드래그하세요).",
     "size": "크기",
@@ -830,12 +919,49 @@
       "circle": "원형",
       "square": "정사각형"
     },
+    "layouts": {
+      "square": "버블",
+      "portrait": "세로",
+      "landscape": "와이드"
+    },
     "corners": {
       "top-left": "왼쪽 위",
       "top-right": "오른쪽 위",
       "bottom-left": "왼쪽 아래",
       "bottom-right": "오른쪽 아래"
     }
+  },
+  "smartTrim": {
+    "title": "스마트 트림",
+    "close": "스마트 트림 닫기",
+    "analyzing": "불필요한 구간을 찾는 중…",
+    "localOnly": "오디오 분석은 이 기기에서만 처리됩니다.",
+    "errors": {
+      "analysis": "오디오 트랙을 분석할 수 없습니다."
+    },
+    "summary": {
+      "sections": "컷",
+      "removed": "절약 시간",
+      "result": "새 길이"
+    },
+    "controls": {
+      "minimum": "최소 무음",
+      "padding": "음성 여백",
+      "sensitivity": "민감도"
+    },
+    "review": "추천 컷 검토",
+    "select": {
+      "all": "모두 선택",
+      "none": "모두 해제"
+    },
+    "empty": {
+      "title": "불필요한 구간이 없습니다",
+      "description": "민감도를 높이거나 최소 무음 시간을 줄여 보세요."
+    },
+    "section": "불필요한 구간 {index}",
+    "nonDestructive": "원본 미디어는 변경되지 않습니다.",
+    "cancel": "취소",
+    "apply": "{count}개 구간 제거"
   },
   "editor": {
     "topBar": {
@@ -928,6 +1054,22 @@
       "recommended": "추천",
       "noTransparency": "투명 없음",
       "transparentInfo": "투명 배경은 PNG와 WebP 형식에서만 유지됩니다.",
+      "formats": {
+        "png": "투명도를 지원하는 무손실 형식",
+        "avif": "최신 고효율 압축",
+        "webp": "효율적인 압축",
+        "jpeg": "폭넓은 호환성"
+      },
+      "quality": {
+        "ultra4x": "4K 울트라 (4x)",
+        "retina2x": "HD 레티나 (2x)",
+        "original": "원본 (1x)",
+        "high4x": "4K 고화질 (4x)",
+        "high2x": "HD 고화질 (2x)",
+        "originalHigh": "원본 고화질 (1x)",
+        "originalMedium": "원본 중간 화질 (1x)",
+        "originalCompressed": "원본 압축 (1x)"
+      },
       "presets": {
         "png4x": {
           "label": "PNG 4x (울트라)"
@@ -1075,6 +1217,10 @@
     "split": {
       "clip": "클립 분할"
     },
+    "smartTrim": {
+      "tooltip": "무음 자동 제거",
+      "button": "스마트 트림"
+    },
     "transport": {
       "group": "재생 컨트롤",
       "currentTime": "현재 시간: {time}",
@@ -1146,9 +1292,21 @@
     "deleteAction": "오디오 삭제",
     "noTracks": "오디오 트랙 없음",
     "noTracksHint": "오디오 파일을 업로드하면 타임라인에 자동으로 추가됩니다",
+    "studio": {
+      "title": "스튜디오 오디오",
+      "description": "내보낼 때 음성을 기기에서 로컬로 정리합니다. 오디오는 외부로 전송되지 않습니다.",
+      "enable": "스튜디오 오디오 사용",
+      "noiseReduction": "배경 소음 줄이기",
+      "voiceClarity": "음성 선명도 향상",
+      "loudnessNormalization": "음량 정규화",
+      "intensity": "정리 강도",
+      "exportNote": "비파괴 처리 · 내보낸 파일에만 적용"
+    },
     "errors": {
       "unsupportedFormat": "지원하지 않는 오디오 형식입니다. MP3, WAV, OGG, AAC 또는 M4A를 사용하세요.",
-      "fileTooLarge": "파일이 너무 큽니다. 최대 용량은 10MB입니다."
+      "fileTooLarge": "파일이 너무 큽니다. 최대 용량은 10MB입니다.",
+      "maxTracks": "오디오 트랙은 최대 {count}개까지 추가할 수 있습니다.",
+      "uploadFailed": "오디오를 업로드하지 못했습니다. 다시 시도해 주세요."
     }
   },
   "exportOverlay": {
@@ -1276,8 +1434,177 @@
       }
     }
   },
+  "shares": {
+    "button": "공유",
+    "title": "검토 링크 게시",
+    "description": "최종 영상을 렌더링하고 안전하게 업로드해 비공개 링크 하나로 공유합니다.",
+    "signIn": "로그인",
+    "signInDescription": "링크를 본인만 취소할 수 있도록 먼저 로그인하세요.",
+    "name": "링크 제목",
+    "placeholder": "제품 둘러보기",
+    "expiration": "만료",
+    "oneDay": "1일 후",
+    "sevenDays": "7일 후",
+    "thirtyDays": "30일 후",
+    "never": "만료 없음",
+    "downloads": "다운로드 버튼 표시",
+    "publish": "렌더링하고 게시",
+    "loading": "링크 불러오는 중…",
+    "empty": "게시한 링크가 없습니다.",
+    "inactive": "비활성",
+    "expires": "{date} 만료",
+    "noExpiry": "만료 없음",
+    "copy": "{title} 링크 복사",
+    "revoke": "{title} 취소",
+    "published": "‘{title}’을 게시했습니다.",
+    "copied": "‘{title}’ 링크를 복사했습니다.",
+    "revoked": "‘{title}’을 취소했습니다.",
+    "loadError": "검토 링크를 불러오지 못했습니다.",
+    "publishError": "이 녹화를 게시하지 못했습니다.",
+    "revokeError": "링크를 취소하지 못했습니다.",
+    "privacy": "영상은 재개 가능한 암호화 전송으로 비공개 저장됩니다. 재생 URL은 매시간 만료되며 검토 링크는 취소하거나 만료할 때까지 유지됩니다.",
+    "phases": {
+      "rendering": "최종 영상 렌더링",
+      "uploading": "안전하게 업로드 중",
+      "publishing": "검토 링크 생성 중",
+      "complete": "게시 완료"
+    }
+  },
+  "shareViewer": {
+    "privateLink": "비공개 검토 링크",
+    "unavailable": "공유 링크를 사용할 수 없음",
+    "published": "{date} 게시",
+    "download": "영상 다운로드",
+    "notice": "소유자가 이 링크를 만료하거나 취소할 수 있습니다. Recorder는 편집 프로젝트나 원본 녹화를 노출하지 않습니다."
+  },
+  "presets": {
+    "button": "프리셋",
+    "title": "프레젠테이션 프리셋",
+    "description": "화면, 카메라, 자막, 커서, Studio Audio 설정을 다시 사용합니다.",
+    "name": "프리셋 이름",
+    "placeholder": "제품 출시",
+    "save": "저장",
+    "import": "프리셋 가져오기",
+    "empty": "저장된 프리셋이 없습니다.",
+    "privacy": "이 기기에 저장됩니다. 녹화 미디어 없이 공유하려면 프리셋 파일을 내보내세요.",
+    "saved": "‘{name}’을 저장했습니다.",
+    "imported": "‘{name}’을 가져왔습니다.",
+    "exported": "‘{name}’을 내보냈습니다.",
+    "applied": "‘{name}’을 적용했습니다.",
+    "deleted": "‘{name}’을 삭제했습니다.",
+    "nameRequired": "프리셋 이름을 입력하세요.",
+    "tooLarge": "프리셋 파일이 너무 큽니다.",
+    "invalid": "프리셋 파일을 읽을 수 없습니다.",
+    "export": "{name} 내보내기",
+    "delete": "{name} 삭제"
+  },
+  "captions": {
+    "title": "자막",
+    "local": "기기에서 편집하고 렌더링합니다",
+    "import": "SRT/VTT 가져오기",
+    "add": "재생 위치에 추가",
+    "imported": "자막 {count}개를 가져왔습니다.",
+    "noCues": "유효한 자막을 찾지 못했습니다.",
+    "invalidFile": "이 자막 파일을 읽을 수 없습니다.",
+    "show": "자막 표시",
+    "style": "스타일",
+    "position": "위치",
+    "animation": "애니메이션",
+    "positions": {
+      "top": "위",
+      "center": "가운데",
+      "bottom": "아래"
+    },
+    "animations": {
+      "none": "없음",
+      "fade": "페이드",
+      "pop": "팝"
+    },
+    "textColor": "글자 색상",
+    "backgroundColor": "배경",
+    "size": "글자 크기",
+    "backgroundOpacity": "배경 불투명도",
+    "cues": "타임라인 자막",
+    "empty": "SRT/VTT 파일을 가져오거나 재생 위치에 자막을 추가하세요.",
+    "cueText": "자막 텍스트",
+    "start": "자막 시작",
+    "end": "자막 종료",
+    "delete": "자막 삭제",
+    "transcription": {
+      "title": "로컬 받아쓰기",
+      "description": "이 기기에서 Whisper로 편집 가능한 자막을 생성합니다.",
+      "language": "음성 언어",
+      "generate": "기기에서 생성",
+      "cancel": "받아쓰기 취소",
+      "cancelled": "받아쓰기를 취소했습니다.",
+      "complete": "편집 가능한 자막 {count}개를 생성했습니다.",
+      "empty": "음성을 감지하지 못했습니다.",
+      "error": "로컬 받아쓰기를 완료하지 못했습니다.",
+      "modelNote": "처음 실행할 때 소형 모델을 다운로드합니다. 원본 오디오는 업로드되지 않습니다.",
+      "languages": {
+        "auto": "자동 감지",
+        "english": "영어",
+        "spanish": "스페인어",
+        "russian": "러시아어",
+        "korean": "한국어"
+      },
+      "phases": {
+        "decoding": "오디오 준비 중",
+        "loading": "로컬 모델 불러오는 중",
+        "transcribing": "기기에서 받아쓰는 중",
+        "complete": "완료"
+      }
+    }
+  },
+  "cursorMenu": {
+    "title": "커서",
+    "cursorSection": "포인터",
+    "keystrokeSection": "키 입력",
+    "visible": "커서 표시",
+    "size": "커서 크기",
+    "smoothing": "움직임 부드럽게",
+    "clickEffect": "클릭 강조",
+    "hideWhenIdle": "유휴 시 숨기기",
+    "idleTimeout": "유휴 대기 시간",
+    "showKeystrokes": "단축키 표시",
+    "keystrokeSize": "키캡 크기",
+    "linger": "표시 시간",
+    "backgroundOpacity": "키캡 배경",
+    "positions": {
+      "top": "위",
+      "bottom": "아래"
+    },
+    "unavailable": {
+      "title": "편집 가능한 커서 트랙 없음",
+      "description": "Recorder macOS 컴패니언으로 녹화한 뒤 사이드카를 가져오면 커서 움직임을 편집할 수 있습니다."
+    }
+  },
   "dropImage": {
     "title": "이미지를 여기에 놓으세요"
+  },
+  "browserPermission": {
+    "instruction": "위 아이콘을 클릭하고 카메라를 허용하세요.",
+    "secure": "안전한 연결",
+    "camera": "카메라",
+    "blocked": "접근 차단됨",
+    "microphone": "마이크",
+    "inUse": "사용 중",
+    "popups": "팝업",
+    "allowed": "허용됨(기본값)"
+  },
+  "contextMenu": {
+    "bringToFront": "맨 앞으로",
+    "sendBackward": "뒤로 보내기",
+    "deleteLayer": "레이어 삭제",
+    "group": "그룹화 ({count})",
+    "ungroup": "그룹 해제",
+    "deleteLayers": "레이어 {count}개 삭제"
+  },
+  "recordingTitles": {
+    "idle": "Recorder — 녹화 준비 완료",
+    "countdown": "{count}초 후 녹화",
+    "recording": "녹화 중 {time}초",
+    "processing": "⏳ 동영상 처리 중…"
   },
   "audioTrimModal": {
     "title": "오디오 자르기",
@@ -1288,5 +1615,37 @@
     "duration": "길이",
     "cancel": "취소",
     "apply": "자르기 적용"
+  },
+  "titles": {
+    "tool": "타이틀",
+    "templates": {
+      "title-card": "타이틀 카드",
+      "chapter": "챕터",
+      "outro": "아웃트로",
+      "lower-third": "자막 바"
+    },
+    "fields": {
+      "title": "제목",
+      "subtitle": "부제목",
+      "index": "번호",
+      "headline": "헤드라인",
+      "cta": "행동 유도 문구",
+      "name": "이름",
+      "role": "역할",
+      "accent": "강조 색",
+      "background": "배경"
+    },
+    "duration": "길이 — {seconds}초",
+    "addClip": "타임라인에 추가",
+    "addOverlay": "오버레이로 추가",
+    "rendering": "렌더링 중…",
+    "renderFailed": "타이틀을 렌더링하지 못했습니다.",
+    "templatesLabel": "타이틀 템플릿",
+    "hintClip": "Remotion으로 로컬에서 렌더링한 뒤 비디오 트랙에 클립으로 추가됩니다. 이후 텍스트를 수정하려면 새 타이틀을 렌더링해야 합니다.",
+    "hintOverlay": "Remotion으로 로컬에서 투명한 애니메이션 클립으로 렌더링한 뒤 녹화 위에 합성됩니다. 재생 헤드 위치에서 선택한 길이만큼 표시되며 드래그, 크기 조절, 순서 변경이 가능합니다.",
+    "timingTitle": "오버레이 타이밍",
+    "startsAt": "{seconds}초에 시작",
+    "showsFor": "{seconds}초 동안 표시",
+    "timingHint": "선택한 오버레이의 타임라인 위치를 조정합니다."
   }
 }

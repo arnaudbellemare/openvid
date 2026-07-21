@@ -10,27 +10,70 @@ const RecordingContext = createContext<RecordingContextType | null>(null);
 
 export function RecordingProvider({ children }: { children: ReactNode }) {
   const recording = useScreenRecording();
+  const {
+    isIdle,
+    isSelecting,
+    isCountdown,
+    isRecording,
+    isPaused,
+    startCountdown,
+    stopRecording,
+    pauseRecording,
+    resumeRecording,
+    cancelRecording,
+  } = recording;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      const isEditableTarget = !!target && (
+        target.isContentEditable
+        || target instanceof HTMLInputElement
+        || target instanceof HTMLTextAreaElement
+        || target instanceof HTMLSelectElement
+      );
+      if (isEditableTarget && e.altKey) return;
+
       if (e.altKey && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        if (recording.isIdle) {
-          recording.startCountdown();
+        if (isIdle) {
+          startCountdown();
         }
       }
 
       if (e.altKey && e.key.toLowerCase() === "d") {
         e.preventDefault();
-        if (recording.isRecording) {
-          recording.stopRecording();
+        if (isRecording) {
+          stopRecording();
         }
+      }
+
+      if (e.altKey && e.key.toLowerCase() === "p" && isRecording) {
+        e.preventDefault();
+        if (isPaused) resumeRecording();
+        else pauseRecording();
+      }
+
+      if (e.key === "Escape" && (isCountdown || isSelecting)) {
+        e.preventDefault();
+        cancelRecording();
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [recording.isIdle, recording.isRecording, recording.startCountdown, recording.stopRecording]);
+  }, [
+    isIdle,
+    isSelecting,
+    isCountdown,
+    isRecording,
+    isPaused,
+    startCountdown,
+    stopRecording,
+    pauseRecording,
+    resumeRecording,
+    cancelRecording,
+  ]);
 
   return (
     <RecordingContext.Provider value={recording}>

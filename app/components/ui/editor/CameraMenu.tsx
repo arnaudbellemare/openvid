@@ -4,6 +4,7 @@ import { Icon } from "@iconify/react";
 import { useTranslations } from "next-intl";
 import { 
   CAMERA_SHAPES, 
+  CAMERA_ASPECT_RATIOS,
   CORNER_POSITIONS, 
   type CameraConfig, 
   type CameraCorner, 
@@ -64,7 +65,10 @@ export function CameraMenu({ cameraUrl, cameraConfig, onCameraConfigChange }: Pr
               return (
                 <button
                   key={shape.id}
-                  onClick={() => onCameraConfigChange({ shape: shape.id as CameraShape })}
+                  onClick={() => onCameraConfigChange({
+                    shape: shape.id as CameraShape,
+                    ...(shape.id === "circle" ? { aspectRatio: "square" as const } : {}),
+                  })}
                   className={`flex flex-col items-center gap-1 px-2 py-2.5 squircle-element border text-[11px] transition-all ${
                     active 
                       ? "border-[#00A3FF] bg-[#00A3FF]/10 text-white" 
@@ -75,6 +79,32 @@ export function CameraMenu({ cameraUrl, cameraConfig, onCameraConfigChange }: Pr
                 >
                   <Icon icon={shape.icon} className="size-5" aria-hidden="true" />
                   {t(`shapes.${shape.id}`)}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend className="text-[11px] uppercase tracking-widest text-white/70 font-bold mb-2">
+            {t("layout")}
+          </legend>
+          <div className="grid grid-cols-3 gap-2">
+            {CAMERA_ASPECT_RATIOS.map((layout) => {
+              const active = (cameraConfig.aspectRatio ?? "square") === layout.id;
+              return (
+                <button
+                  key={layout.id}
+                  onClick={() => onCameraConfigChange({
+                    aspectRatio: layout.id,
+                    shape: layout.id === "square" ? cameraConfig.shape : "squircle",
+                  })}
+                  className={`flex flex-col items-center gap-1 rounded-md border px-2 py-2 text-[11px] transition-colors ${active ? "border-[#00A3FF] bg-[#00A3FF]/10 text-white" : "border-white/10 bg-white/5 text-neutral-400 hover:bg-white/10"}`}
+                  aria-label={t(`layouts.${layout.id}`)}
+                  aria-pressed={active}
+                >
+                  <Icon icon={layout.icon} className="size-4" aria-hidden="true" />
+                  {t(`layouts.${layout.id}`)}
                 </button>
               );
             })}

@@ -86,7 +86,6 @@ function loadLaptopGltf(): Promise<THREE.Group> {
 
 function ModelScene({
   imageUrl,
-  imageMaskConfig,
   cropArea,
   openingProgress = 1,
   initialRotationX = 43.23,
@@ -462,7 +461,7 @@ function ModelScene({
         finalizeSetup(root);
       })
       .catch((err) => {
-        console.error("Error al cargar el GLB del laptop:", err);
+        console.error("Could not load the laptop GLB:", err);
       });
 
     return () => {
@@ -509,7 +508,7 @@ function ModelScene({
       rootRef.current.rotation.z = initialRotationZ * DEG;
       invalidate();
     }
-  }, [initialRotationZ, modelGroup, invalidate]);
+  }, [initialRotationZ, modelGroup, invalidate, rootRef]);
 
   useEffect(() => {
     const lid = lidGroupRef.current;

@@ -10,7 +10,7 @@ import { useTranslations } from "next-intl";
 
 export default function InteractiveRecordingSteps() {
   const t = useTranslations('recording.steps');
-  const { startCountdown, stopRecording, isIdle, isRecording, isCountdown, isProcessing } = useRecording();
+  const { startCountdown, stopRecording, isIdle, isSelecting, isRecording, isCountdown, isProcessing } = useRecording();
   const [showMobileAlert, setShowMobileAlert] = useState(false);
   const [setupDialogOpen, setSetupDialogOpen] = useState(false);
 
@@ -25,7 +25,7 @@ export default function InteractiveRecordingSteps() {
   };
 
   const getStartButtonContent = () => {
-    if (isCountdown) {
+    if (isSelecting || isCountdown) {
       return (
         <>
           <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin mr-2" />
@@ -299,13 +299,13 @@ export default function InteractiveRecordingSteps() {
   return (
     <div id="docs" className="w-full max-w-7xl mx-auto px-6 lg:px-8 py-24 text-left">
       <div className="max-w-2xl mb-16">
-        <h2 className="text-4xl sm:text-5xl font-semibold tracking-tight text-white mb-6">
+        <h2 className="mb-6 text-4xl font-semibold tracking-[-0.045em] text-slate-950 sm:text-5xl">
           {t('title')} <br />
-          <span className="text-transparent bg-clip-text bg-gradient-to-r from-neutral-300 to-neutral-500">
+          <span className="text-slate-400">
             {t('title2')}
           </span>
         </h2>
-        <p className="text-xl text-neutral-400 font-light leading-relaxed max-w-xl">
+        <p className="max-w-xl text-xl leading-relaxed text-slate-500">
           {t('subtitle')}
         </p>
       </div>

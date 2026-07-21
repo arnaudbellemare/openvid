@@ -31,6 +31,8 @@ export function PlayerControls({
     videoPreviewImageUrl,
     onSplitClip,
     canSplitClip = false,
+    onOpenSmartTrim,
+    canSmartTrim = false,
 }: PlayerControlsProps) {
     const t = useTranslations("playerControls");
 
@@ -105,7 +107,7 @@ export function PlayerControls({
 
     return (
         <div
-            className="h-13 shrink-0 border-t border-white/10 flex items-center justify-between px-3 bg-[#0D0D11]"
+            className="recorder-player-controls h-14 shrink-0 border-t border-black/[0.06] flex items-center justify-between px-4 bg-white/86 backdrop-blur-2xl shadow-[0_-1px_18px_rgba(15,23,42,0.035)]"
             role="toolbar"
             aria-label={t("toolbar")}
         >
@@ -211,7 +213,7 @@ export function PlayerControls({
                     <TooltipAction label={playPauseLabel}>
                         <button
                             onClick={onTogglePlayPause}
-                            className="w-9 h-9 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/10 text-white transition border border-white/10"
+                            className="w-9 h-9 flex items-center justify-center rounded-full bg-[#1d1d1f] hover:bg-black text-white transition border border-black/10 shadow-[0_4px_12px_rgba(15,23,42,0.18)] active:scale-95"
                             aria-label={playPauseLabel}
                             aria-pressed={isPlaying}
                         >
@@ -239,6 +241,19 @@ export function PlayerControls({
             </div>
 
             <div className="flex items-center gap-2">
+                <TooltipAction label={t("smartTrim.tooltip")}>
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="gap-1.5 px-2.5 py-1.5 text-xs"
+                        onClick={onOpenSmartTrim}
+                        disabled={!canSmartTrim}
+                        aria-label={t("smartTrim.tooltip")}
+                    >
+                        <Icon icon="solar:magic-stick-3-bold" width="14" aria-hidden="true" />
+                        <span className="hidden xl:inline">{t("smartTrim.button")}</span>
+                    </Button>
+                </TooltipAction>
                 <ImageMaskEditor
                     maskConfig={videoMaskConfig}
                     onMaskConfigChange={onVideoMaskConfigChange}

@@ -64,7 +64,6 @@ useGLTF.preload(MODEL_URL, DRACO_URL);
 
 function ModelScene({
   imageUrl,
-  imageMaskConfig,
   cropArea,
   initialRotationX = -58.23,
   initialRotationY = -29,
@@ -212,7 +211,7 @@ function ModelScene({
       invalidate();
     };
     img.src = targetImgUrl;
-  }, [imageUrl, imageMaskConfig, cropArea, gl, videoElement, invalidate]);
+  }, [imageUrl, cropArea, gl, videoElement, invalidate]);
 
   const applyVideoTextureIfReady = useCallback(() => {
     const mat = screenMatRef.current;
@@ -368,7 +367,7 @@ function ModelScene({
       rootRef.current.rotation.z = initialRotationZ * DEG;
       invalidate();
     }
-  }, [initialRotationZ, invalidate]);
+  }, [initialRotationZ, invalidate, rootRef]);
 
   useEffect(() => {
     const composer = new EffectComposer(gl);

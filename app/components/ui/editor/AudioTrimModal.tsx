@@ -127,13 +127,19 @@ export function AudioTrimModal({
 
     useEffect(() => {
         if (!isOpen) return;
+        let previewTimer: ReturnType<typeof setTimeout> | undefined;
         const raf = requestAnimationFrame(() => {
-            setTimeout(() => {
+            setTrimStart(initialTrimStart);
+            setTrimEnd(initialTrimEnd ?? audioDuration);
+            previewTimer = setTimeout(() => {
                 playPreviewFrom(initialTrimStart, (initialTrimEnd ?? audioDuration) - initialTrimStart);
             }, 100);
         });
-        return () => cancelAnimationFrame(raf);
-    }, [isOpen]);
+        return () => {
+            cancelAnimationFrame(raf);
+            if (previewTimer) clearTimeout(previewTimer);
+        };
+    }, [audioDuration, initialTrimEnd, initialTrimStart, isOpen, playPreviewFrom]);
 
     const handleTrimStartDrag = useCallback(
         (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {

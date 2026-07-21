@@ -113,7 +113,7 @@ export function BrowserTabGlassMockup({
                                 className="font-medium truncate"
                                 style={{ fontSize: `${tabFontSize}px`, letterSpacing: "-0.02em", color: tabTitleColor }}
                             >
-                                {url ?? "Nueva pestaña"}
+                                {url ?? "New tab"}
                             </span>
                         </div>
                         <div

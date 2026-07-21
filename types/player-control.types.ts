@@ -22,6 +22,8 @@ export interface PlayerControlsProps {
     videoPreviewImageUrl?: string | null;
     onSplitClip?: () => void;
     canSplitClip?: boolean;
+    onOpenSmartTrim?: () => void;
+    canSmartTrim?: boolean;
 }
 
 export const MIN_ZOOM = 1;

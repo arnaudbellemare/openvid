@@ -11,7 +11,7 @@ import { useRecording } from "@/app/contexts/RecordingContext";
 import RecordingSetupDialog from "../RecordingSetupDialog";
 
 interface ExtendedToolsSidebarProps extends ToolsSidebarProps {
-    onVideoUpload?: (file: File) => void;
+    onVideoUpload?: (file: File, sidecar?: File) => void;
     isUploading?: boolean;
     isCursorEnabled?: boolean;
     selectedZoomFragmentId?: string | null;
@@ -53,7 +53,7 @@ export function ToolsSidebar({
     const elementsToolRef = useRef<HTMLButtonElement>(null);
     const [isDragging, setIsDragging] = useState(false);
     const [isImageDragging, setIsImageDragging] = useState(false);
-    const { startCountdown, isIdle, isRecording, isCountdown, isProcessing } = useRecording();
+    const { startCountdown, isIdle, isSelecting, isRecording, isCountdown, isProcessing } = useRecording();
     const [showMobileAlert, setShowMobileAlert] = useState(false);
     const [setupDialogOpen, setSetupDialogOpen] = useState(false);
 
@@ -97,9 +97,11 @@ export function ToolsSidebar({
     }, [selectedElementId]);
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (file && onVideoUpload) {
-            onVideoUpload(file);
+        const files = Array.from(e.target.files ?? []);
+        const video = files.find((file) => file.type.startsWith("video/"));
+        const sidecar = files.find((file) => file.name.endsWith(".openvid.json"));
+        if (video && onVideoUpload) {
+            onVideoUpload(video, sidecar);
             e.target.value = '';
         }
     };
@@ -160,9 +162,11 @@ export function ToolsSidebar({
         e.stopPropagation();
         setIsDragging(false);
         if (isUploading) return;
-        const file = e.dataTransfer.files?.[0];
-        if (file && file.type.startsWith("video/") && onVideoUpload) {
-            onVideoUpload(file);
+        const files = Array.from(e.dataTransfer.files ?? []);
+        const video = files.find((file) => file.type.startsWith("video/"));
+        const sidecar = files.find((file) => file.name.endsWith(".openvid.json"));
+        if (video && onVideoUpload) {
+            onVideoUpload(video, sidecar);
         }
     };
 
@@ -177,7 +181,7 @@ export function ToolsSidebar({
     };
 
     const getRecordButtonContent = () => {
-        if (isCountdown) {
+        if (isSelecting || isCountdown) {
             return { icon: "svg-spinners:ring-resize", text: t("recording.preparing"), className: "text-orange-400" };
         }
         if (isRecording) {
@@ -220,14 +224,15 @@ export function ToolsSidebar({
     }, []);
 
     return (
-        <div ref={sidebarWrapperRef} className="relative shrink-0 bg-[#141417]" style={{ width: '90px' }} role="complementary" aria-label={t("tools.toolbar")}>
+        <div ref={sidebarWrapperRef} className="recorder-tools relative shrink-0 bg-[#eef1f5]" style={{ width: '90px' }} role="complementary" aria-label={t("tools.toolbar")}>
             <aside
-                className="absolute top-1/2 left-12 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center gap-4 squircle-element-xl border shadow-md shadow-white/20 border-white/10 z-40"
+                className="absolute top-1/2 left-12 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center gap-4 rounded-[22px] border border-black/[0.08] shadow-[0_1px_2px_rgba(15,23,42,0.06),0_18px_50px_rgba(15,23,42,0.10)] z-40"
                 style={{
                     height: sidebarHeight ? `${sidebarHeight}px` : 'calc(100% - 1rem)',
                     maxHeight: sidebarHeight ? `${sidebarHeight}px` : '800px',
                     minWidth: '70px',
-                    background: 'radial-gradient(circle at 50% 30%, #2a2a2a 0%, #131313 64%)',
+                    background: 'rgba(255,255,255,0.86)',
+                    backdropFilter: 'blur(24px) saturate(160%)',
                 }}
                 role="toolbar"
                 aria-orientation="vertical"
@@ -312,6 +317,15 @@ export function ToolsSidebar({
                             </svg>
                         }
                     />
+                    {!isPhotoMode && (
+                        <SidebarTool
+                            icon="solar:text-square-bold-duotone"
+                            label={t("tools.titles")}
+                            isActive={activeTool === "titles"}
+                            onClick={() => onToolChange("titles")}
+                        />
+                    )}
+
                     {isPhotoMode && (
 
                         <SidebarTool
@@ -343,6 +357,17 @@ export function ToolsSidebar({
                             />
 
                             <SidebarTool
+                                icon="solar:subtitles-bold-duotone"
+                                label={t("tools.captions")}
+                                isActive={activeTool === "captions"}
+                                onClick={() => onToolChange("captions")}
+                                popover={{
+                                    title: t("popovers.captions.title"),
+                                    description: t("popovers.captions.description"),
+                                }}
+                            />
+
+                            <SidebarTool
                                 icon="iconamoon:zoom-in-bold"
                                 label={t("tools.zoom")}
                                 isActive={activeTool === "zoom"}
@@ -368,14 +393,14 @@ export function ToolsSidebar({
                                 }}
                             />
 
-                            {/* <SidebarTool
+                            <SidebarTool
                                 icon="solar:cursor-bold-duotone"
                                 label={t("tools.cursor")}
                                 isActive={activeTool === "cursor"}
                                 onClick={() => onToolChange("cursor")}
                                 badge={!isCursorEnabled ? t("tools.soon") : undefined}
                                 disabled={!isCursorEnabled}
-                            /> */}
+                            />
                         </>
                     )}
                     <div className="shrink-0 h-12" aria-hidden="true" />
@@ -435,7 +460,8 @@ export function ToolsSidebar({
                         <input
                             ref={fileInputRef}
                             type="file"
-                            accept="video/mp4,video/webm,video/quicktime,video/x-matroska"
+                            accept="video/mp4,video/webm,video/quicktime,video/x-matroska,.openvid.json,application/json"
+                            multiple
                             className="hidden"
                             onChange={handleFileChange}
                         />

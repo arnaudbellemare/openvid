@@ -1,48 +1,40 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { AuthProvider } from "@/app/contexts/useAuth";
 import { Link } from "@/navigation";
-import Footer from "../components/common/Footer";
-import Header from "../components/common/Header";
-import Image from "next/image";
+import { RecorderBrand } from "@/components/ui/RecorderBrand";
 
 export default function NotFound() {
   const t = useTranslations('notFound');
   
   return (
-    <AuthProvider>
-      <Header />
+      <main className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-[#f4f5f7] px-6 text-center text-slate-900">
 
-      <div className="flex flex-col items-center justify-center min-h-dvh bg-[#050505] text-center px-6 relative overflow-hidden">
-
-        <h1 className="text-8xl md:text-[12rem] font-black tracking-tighter animate-reveal opacity-0 [animation-delay:150ms] bg-linear-to-b from-white/20 to-transparent bg-clip-text text-transparent select-none">
+        <h1 className="select-none bg-linear-to-b from-slate-300 to-slate-100 bg-clip-text text-8xl font-black tracking-tighter text-transparent opacity-0 animate-reveal [animation-delay:150ms] md:text-[12rem]">
           404
         </h1>
 
         <div className="-mt-8 space-y-3 animate-reveal opacity-0 [animation-delay:300ms] relative z-10">
           <div className="flex justify-center mb-4 opacity-50">
-            <Image src="/svg/openvid.svg" alt="Openvid" width={120} height={30} />
+            <RecorderBrand />
           </div>
 
-          <h2 className="text-2xl md:text-4xl font-bold text-white tracking-tight">
+          <h2 className="text-2xl font-semibold tracking-[-0.035em] text-slate-950 md:text-4xl">
             {t('title')}
           </h2>
-          <p className="text-neutral-500 max-w-sm mx-auto leading-relaxed text-sm md:text-base font-medium">
+          <p className="mx-auto max-w-sm text-sm font-medium leading-relaxed text-slate-500 md:text-base">
             {t('description')}
           </p>
         </div>
 
         <Link
           href="/"
-          className="mt-12 px-10 py-4 bg-gradient-primary text-white font-bold rounded-full hover:scale-105 active:scale-95 transition-all animate-reveal opacity-0"
+          className="mt-12 rounded-[13px] bg-blue-600 px-8 py-3.5 text-sm font-semibold text-white opacity-0 shadow-[0_12px_35px_rgba(37,99,235,0.25)] transition-all animate-reveal hover:-translate-y-0.5 hover:bg-blue-700 active:scale-[0.98]"
         >
           {t('backHome')}
         </Link>
 
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,163,255,0.08)_0%,transparent_60%)] pointer-events-none" />
-      </div>
-      <Footer/>
-    </AuthProvider>
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(37,99,235,0.08)_0%,transparent_60%)]" />
+      </main>
   );
 }

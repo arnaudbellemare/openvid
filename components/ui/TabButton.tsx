@@ -12,8 +12,8 @@ export function TabButton({ label, isActive, onClick }: TabButtonProps) {
             onClick={onClick}
             className={`flex-1 py-1.5 rounded-md transition ${
                 isActive
-                    ? "bg-white/10 text-white"
-                    : "hover:text-white text-white/70"
+                    ? "bg-white text-slate-950 shadow-sm ring-1 ring-black/[0.06]"
+                    : "hover:text-slate-950 text-slate-500"
             }`}
         >
             {label}

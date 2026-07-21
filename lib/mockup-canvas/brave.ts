@@ -126,7 +126,7 @@ export function drawBraveMockup(context: MockupCanvasContext): MockupDrawResult 
     const winBtnH = headerHeight;
     drawWinButton(ctx, x + width - winBtnW * 3, winY, winBtnW, winBtnH, "minimize", iconColor, headerScale);
     drawWinButton(ctx, x + width - winBtnW * 2, winY, winBtnW, winBtnH, "maximize", iconColor, headerScale);
-    drawWinButton(ctx, x + width - winBtnW,     winY, winBtnW, winBtnH, "close",    iconColor, headerScale, cornerRadius);
+    drawWinButton(ctx, x + width - winBtnW,     winY, winBtnW, winBtnH, "close",    iconColor, headerScale);
 
     return {
         contentX:      x,

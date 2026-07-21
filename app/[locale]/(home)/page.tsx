@@ -7,7 +7,6 @@ import VideoHero from "@/app/components/ui/home/VideoHero";
 import BannerCTA from "@/app/components/ui/home/BannerCTA";
 import FeaturesGrid from "@/app/components/ui/home/Featuresgrid";
 import FeaturesShowcase from "@/app/components/ui/home/FeaturesShowcase";
-import SocialReactions from "@/app/components/ui/home/SocialReactions";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -15,7 +14,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const baseUrl = 'https://openvid.dev';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
   const metadata = {
     es: {
@@ -61,10 +60,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url: `${baseUrl}/${locale}`,
       images: [
         {
-          url: `${baseUrl}/images/metadata/preview-openvid.jpg`,
-          width: 1200,
-          height: 630,
-          alt: 'openvid - Professional Video Editor',
+          url: `${baseUrl}/images/pages/demo-hero-poster2.webp`,
+          width: 1500,
+          height: 844,
+          alt: 'Recorder — professional screen recording and video editing',
         },
       ],
     },
@@ -72,46 +71,48 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       card: 'summary_large_image',
       title,
       description,
-      images: [`${baseUrl}/images/metadata/preview-openvid.jpg`],
+      images: [`${baseUrl}/images/pages/demo-hero-poster2.webp`],
     },
   };
 }
 
 export default async function Home({ params }: Props) {
   const { locale } = await params;
+  const labels = {
+    en: ["Hero section", "How it works", "Editor features and demos"],
+    es: ["Presentación", "Cómo funciona", "Funciones y demostraciones del editor"],
+    ru: ["Главный раздел", "Как это работает", "Функции и демонстрации редактора"],
+    ko: ["주요 소개", "사용 방법", "편집기 기능 및 데모"],
+  }[locale as "en" | "es" | "ru" | "ko"] ?? ["Hero section", "How it works", "Editor features and demos"];
 
   return (
     <>
       <StructuredData data={generateWebAppSchema(locale as 'en' | 'es' | 'ru' | 'ko')} />
       <StructuredData data={generateOrganizationSchema()} />
 
-      <div className="flex flex-col">
-        <div className="relative overflow-hidden bg-gradient-radial-primary w-full">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-75 h-75 rounded-full bg-cyan-500/15 blur-[80px] pointer-events-none z-0" aria-hidden="true" />
-          <section className="pt-32 pb-6 sm:pb-14" aria-label="Hero section">
+      <div className="recorder-marketing-light flex flex-col bg-[#f7f7f5] text-slate-950">
+        <div className="relative overflow-hidden bg-[#f6f8fb] w-full">
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[46rem] h-[30rem] rounded-full bg-blue-300/20 blur-[110px] pointer-events-none z-0" aria-hidden="true" />
+          <section className="pt-32 pb-6 sm:pb-14" aria-label={labels[0]}>
             <div className="max-w-6xl mx-auto px-6 text-center relative z-10">
               <Hero />
             </div>
             <VideoHero />
           </section>
-          <div className="absolute inset-x-0 bottom-0 h-40 bg-linear-to-t from-[#0a0a0a] to-transparent pointer-events-none z-20" />
+          <div className="absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-white to-transparent pointer-events-none z-20" />
         </div>
 
-        <section className="w-full py-10 sm:py-16" aria-label="How it works">
+        <section className="w-full border-y border-black/[0.055] bg-white py-10 sm:py-16" aria-label={labels[1]}>
           <div className="max-w-7xl mx-auto xl:px-0">
             <InteractiveRecordingSteps />
           </div>
         </section>
 
-        <div className="relative overflow-hidden w-full bg-black">
-          <section className="w-full" aria-label="Editor features and demos">
+        <div className="relative w-full overflow-hidden bg-[#f7f7f5]">
+          <section className="w-full" aria-label={labels[2]}>
             <div className="w-full mx-auto">
               <FeaturesShowcase />
               <FeaturesGrid />
-            </div>
-
-            <div id="reactions" className="w-full">
-              <SocialReactions />
             </div>
 
             <div className="max-w-xl mx-auto px-6 pt-24 pb-50">

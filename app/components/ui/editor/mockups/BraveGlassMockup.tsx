@@ -32,7 +32,6 @@ export function BraveGlassMockup({
 
     const baseHeight = 32;
     const basePadding = 12;
-    const baseGap = 12;
     const baseIconSize = 14;
     const baseUrlBarHeight = 26;
     const baseFontSize = 12;

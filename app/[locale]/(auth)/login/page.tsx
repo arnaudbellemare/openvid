@@ -4,9 +4,9 @@ import { useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@iconify/react";
-import Image from "next/image";
 import { Link } from "@/navigation";
 import { useTranslations } from "next-intl";
+import { RecorderBrand } from "@/components/ui/RecorderBrand";
 
 type OAuthProvider = "google" | "github" | "twitch";
 
@@ -23,19 +23,19 @@ const providers: ProviderConfig[] = [
     name: "Google",
     icon: "material-icon-theme:google",
     provider: "google",
-    bgClass: "border-white/10 bg-transparent hover:bg-white/5",
+    bgClass: "border-black/[0.08] bg-white hover:bg-slate-50",
   },
   {
     name: "GitHub",
     icon: "mdi:github",
     provider: "github",
-    bgClass: "border-white/10 bg-transparent hover:bg-white/5",
+    bgClass: "border-black/[0.08] bg-white hover:bg-slate-50",
   },
   {
     name: "Twitch",
     icon: "mdi:twitch",
     provider: "twitch",
-    bgClass: "border-white/10 bg-transparent hover:bg-white/5",
+    bgClass: "border-black/[0.08] bg-white hover:bg-slate-50",
     iconColor: "text-[#9146FF]"
   },
 ];
@@ -50,6 +50,7 @@ export default function Login() {
     try {
       setLoading(provider);
       setError(null);
+      if (!supabase) throw new Error(t("errors.unavailable"));
 
       const redirectUrl = `${window.location.origin}/auth/callback`;
 
@@ -79,14 +80,14 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#030303] grid lg:grid-cols-2 text-white selection:bg-white/30" role="main">
+    <div className="min-h-screen w-full bg-[#f5f6f8] grid lg:grid-cols-[minmax(420px,0.9fr)_minmax(560px,1.1fr)] text-slate-950 selection:bg-blue-200" role="main">
       <div className="relative flex flex-col justify-center px-8 sm:px-16 lg:px-24 xl:px-32">
 
         <div className="absolute top-8 left-8 sm:left-12 lg:left-16">
           <Button
             variant="ghost"
             size="sm"
-            className="text-neutral-500 hover:text-white hover:bg-white/5 tracking-wide text-xs uppercase"
+            className="text-slate-500 hover:text-slate-950 hover:bg-black/[0.04] tracking-wide text-xs"
             asChild
           >
             <Link href="/">
@@ -98,11 +99,11 @@ export default function Login() {
 
         <div className="w-full max-w-sm mx-auto mt-16 lg:mt-0">
           <div className="mb-10">
-            <Image src="/svg/logo-openvid.svg" alt="openvid logo" width={60} height={60} className="mb-4" />
-            <h1 className="text-3xl sm:text-4xl font-light tracking-tighter text-white mb-3">
+            <RecorderBrand className="mb-5" />
+            <h1 className="text-3xl sm:text-4xl font-semibold tracking-[-0.04em] text-slate-950 mb-3">
               {t('title')}
             </h1>
-            <p className="text-neutral-300 text-md font-light tracking-wide">
+            <p className="text-slate-500 text-md leading-relaxed">
               {t('subtitle')}
             </p>
           </div>
@@ -115,7 +116,7 @@ export default function Login() {
                 disabled={loading !== null}
                 variant="outline"
                 size="lg"
-                className={`w-full h-12 gap-3 text-white transition-all font-light rounded-none ${providerConfig.bgClass} disabled:opacity-50 disabled:cursor-not-allowed`}
+                className={`w-full h-12 gap-3 text-slate-800 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all font-medium rounded-xl active:scale-[0.99] ${providerConfig.bgClass} disabled:opacity-50 disabled:cursor-not-allowed`}
                 aria-label={`${t(`providers.${providerConfig.provider}`)} sign in`}
               >
                 {loading === providerConfig.provider ? (
@@ -130,7 +131,7 @@ export default function Login() {
                   <>
                     <Icon
                       icon={providerConfig.icon}
-                      className={`${providerConfig.iconColor || 'text-white'} size-5`}
+                      className={`${providerConfig.iconColor || 'text-slate-800'} size-5`}
                     />
                     <span>{t(`providers.${providerConfig.provider}`)}</span>
                   </>
@@ -145,43 +146,39 @@ export default function Login() {
             </div>
           )}
 
-          <p className="mt-12 text-md text-neutral-300 leading-relaxed font-light">
+          <p className="mt-12 text-sm text-slate-500 leading-relaxed">
             {t.rich('disclaimer', {
-              terms: (chunks) => <Link href="/terms" target="_blank" className="text-neutral-300 hover:text-white underline decoration-white/30 underline-offset-4 transition-colors">{chunks}</Link>,
-              privacy: (chunks) => <Link href="/privacy" target="_blank" className="text-neutral-300 hover:text-white underline decoration-white/30 underline-offset-4 transition-colors">{chunks}</Link>
+              terms: (chunks) => <Link href="/terms" target="_blank" className="text-slate-700 hover:text-slate-950 underline decoration-black/20 underline-offset-4 transition-colors">{chunks}</Link>,
+              privacy: (chunks) => <Link href="/privacy" target="_blank" className="text-slate-700 hover:text-slate-950 underline decoration-black/20 underline-offset-4 transition-colors">{chunks}</Link>
             })}
           </p>
         </div>
       </div>
-      <div className="hidden lg:block relative w-full h-full border-l border-white/10 bg-[#020203] overflow-hidden group" aria-hidden="true">
-        <div className="absolute -top-[10%] -left-[10%] w-[70%] h-[70%] bg-cyan-600/20 rounded-full blur-[80px] pointer-events-none group-hover:bg-cyan-500/30 transition-colors duration-1000"></div>
-        <div className="absolute -bottom-[10%] -right-[10%] w-[60%] h-[60%] bg-purple-900/10 rounded-full blur-[80px] pointer-events-none group-hover:bg-purple-700/50 transition-colors duration-1000"></div>
-        <div className="absolute inset-0 bg-[radial-gradient(white_0.5px,transparent_0.5px)] bg-size-[40px_40px] opacity-[0.4] pointer-events-none"></div>
-        <div className="absolute inset-0 transition-transform duration-1000 ease-in-out scale-110 group-hover:scale-125">
-          <img
-            src="/images/pages/openvid-login.webp"
-            alt=""
-            className="absolute inset-0 w-full h-full object-contain mix-blend-luminosity opacity-70 transition-all duration-1000 ease-in-out [clip-path:inset(0_0_0_50%)] group-hover:opacity-0"
-          />
-          <img
-            src="/images/pages/openvid-login.webp"
-            alt=""
-            className="absolute inset-0 w-full h-full object-contain transition-all duration-1000 ease-in-out [clip-path:inset(0_50%_0_0)] group-hover:[clip-path:inset(0_0_0_0%)]"
-          />
-          <div
-            className="absolute inset-0 pointer-events-none mix-blend-screen opacity-40 transition-opacity duration-1000"
-            style={{
-              background: 'linear-gradient(130deg, rgba(0, 210, 255, 0.4), rgba(58, 123, 213, 0.4) 41.07%, rgba(106, 17, 203, 0.4) 76.05%)',
-              maskImage: 'url(/images/pages/openvid-login.webp)',
-              maskSize: 'contain',
-              maskRepeat: 'no-repeat',
-              maskPosition: 'center'
-            }}
-          />
+      <div className="hidden lg:grid relative w-full min-h-screen place-items-center overflow-hidden border-l border-black/[0.06] bg-[#e9edf3] p-16" aria-hidden="true">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_18%,rgba(96,165,250,0.24),transparent_34%),radial-gradient(circle_at_25%_82%,rgba(167,139,250,0.18),transparent_34%)]" />
+        <div className="absolute inset-0 opacity-45 [background-image:radial-gradient(rgba(71,85,105,0.2)_0.7px,transparent_0.7px)] [background-size:18px_18px]" />
+        <div className="relative w-full max-w-3xl overflow-hidden rounded-[28px] border border-white/90 bg-white/75 shadow-[0_2px_4px_rgba(15,23,42,0.06),0_30px_100px_rgba(51,65,85,0.20)] backdrop-blur-2xl">
+          <div className="flex h-12 items-center border-b border-black/[0.07] px-4">
+            <div className="flex gap-2"><span className="size-3 rounded-full bg-[#ff5f57]" /><span className="size-3 rounded-full bg-[#febc2e]" /><span className="size-3 rounded-full bg-[#28c840]" /></div>
+            <div className="mx-auto rounded-lg border border-black/[0.06] bg-black/[0.035] px-20 py-1.5 text-[11px] text-slate-500">recorder.local</div>
+          </div>
+          <div className="grid aspect-[1.45] grid-cols-[92px_1fr] bg-[#f4f6f9]">
+            <div className="border-r border-black/[0.06] bg-white/80 p-3">
+              <div className="mb-6 size-10 rounded-xl bg-blue-600 shadow-lg shadow-blue-500/20" />
+              <div className="space-y-3">{[0,1,2,3,4].map((item) => <div key={item} className={`h-10 rounded-xl ${item === 1 ? 'bg-blue-50 ring-1 ring-blue-100' : 'bg-black/[0.035]'}`} />)}</div>
+            </div>
+            <div className="flex flex-col p-5">
+              <div className="mb-5 flex items-center justify-between"><div className="h-5 w-36 rounded-md bg-slate-900/90" /><div className="h-9 w-24 rounded-xl bg-slate-900" /></div>
+              <div className="grid min-h-0 flex-1 place-items-center rounded-2xl border border-black/[0.06] bg-white shadow-inner">
+                <div className="relative aspect-video w-[78%] overflow-hidden rounded-xl bg-gradient-to-br from-blue-500 via-indigo-500 to-violet-500 shadow-2xl shadow-indigo-900/20">
+                  <div className="absolute inset-5 rounded-lg border border-white/25 bg-white/15 backdrop-blur-md" />
+                  <div className="absolute bottom-4 left-1/2 h-10 w-32 -translate-x-1/2 rounded-full bg-black/75" />
+                </div>
+              </div>
+              <div className="mt-5 h-16 rounded-xl border border-black/[0.06] bg-white p-3"><div className="h-full rounded-lg bg-blue-100"><div className="h-full w-2/3 rounded-lg bg-blue-500/70" /></div></div>
+            </div>
+          </div>
         </div>
-        <div className="absolute inset-0 bg-[radial-gradient(#ffffff22_1px,transparent_1px)] bg-size-[24px_24px] opacity-20 pointer-events-none z-10"></div>
-        <div className="absolute inset-0 bg-linear-to-t from-black via-transparent to-black/60 pointer-events-none z-10"></div>
-        <div className="absolute top-0 left-1/2 w-px h-full bg-white/20 group-hover:bg-transparent transition-colors duration-1000 pointer-events-none z-20"></div>
       </div>
 
     </div>

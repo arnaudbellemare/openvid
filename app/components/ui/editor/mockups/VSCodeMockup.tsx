@@ -114,7 +114,7 @@ export function VSCodeMockup({
                             >
                                 <Icon icon="mdi:magnify" className="opacity-50" style={{ width: `${searchIconSize}px`, height: `${searchIconSize}px` }} />
                                 <span className="truncate" style={{ fontSize: `${searchFontSize}px`, color: textColor }}>
-                                    {url || "openvid"}
+                                    {url || "recorder"}
                                 </span>
                             </div>
                         </div>

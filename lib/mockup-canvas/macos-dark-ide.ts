@@ -15,12 +15,10 @@ export function drawMacosDarkIdeMockup(context: MockupCanvasContext): MockupDraw
     const headerHeight   = 35 * headerScale;
     const menuFontSize   = 12 * headerScale;
     const menuPaddingX   = 8  * headerScale;
-    const menuPaddingY   = 4  * headerScale;
     const headerPaddingX = 12 * headerScale;
     const searchHeight   = 22 * headerScale;
     const searchIconSize = 10 * headerScale;
     const searchFontSize = 11 * headerScale;
-    const searchPaddingX = 8  * headerScale;
     const searchGap      = 6  * headerScale;
     const dotSize        = 10 * headerScale;
     const dotGap         = 6  * headerScale;

@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from "@iconify/react";
+import { useTranslations } from "next-intl";
 
 function PermissionRow({ 
     icon, 
@@ -36,13 +37,14 @@ function PermissionRow({
 }
 
 export function BrowserPermissionUI() {
+    const t = useTranslations("browserPermission");
     return (
         <div className="w-85 flex flex-col border border-white/10 rounded-xl shadow-2xl overflow-hidden font-sans select-none">
             
             <div className="bg-white px-3 py-2 flex items-center gap-2 border-b border-[#8AB4F8]/20">
                 <Icon icon="solar:info-circle-bold" className="size-4 text-gray-600 shrink-0" />
                 <span className="text-[12px] font-medium text-gray-600 leading-none mt-0.5">
-                    Haz clic en el ícono de arriba y activa tu cámara.
+                    {t("instruction")}
                 </span>
             </div>
 
@@ -54,20 +56,20 @@ export function BrowserPermissionUI() {
                     </div>
                 </div>
                 <span className="text-[#E3E3E3] font-medium tracking-wide">
-                    openvid.dev
+                    recorder.local
                 </span>
             </div>
 
             <div className="flex flex-col bg-[#1E1E20] text-neutral-200">
                 <div className="flex items-center justify-between px-4 py-3 border-b border-white/5">
-                    <span className="font-medium text-[15px]">openvid.dev</span>
+                    <span className="font-medium text-[15px]">recorder.local</span>
                     <Icon icon="ic:round-close" className="size-5 text-neutral-400 cursor-pointer" />
                 </div>
 
                 <div className="flex items-center justify-between px-4 py-2 hover:bg-white/5 cursor-pointer">
                     <div className="flex items-center gap-3">
                         <Icon icon="ic:outline-lock" className="size-5 text-neutral-400" />
-                        <span className="text-[13px] font-medium">La conexión es segura</span>
+                        <span className="text-[13px] font-medium">{t("secure")}</span>
                     </div>
                     <Icon icon="ic:round-chevron-right" className="size-5 text-neutral-400" />
                 </div>
@@ -77,19 +79,19 @@ export function BrowserPermissionUI() {
                 <div className="space-y-1">
                     <PermissionRow
                         icon="ic:outline-videocam"
-                        title="Cámara"
-                        subtitle="El acceso está bloqueado"
+                        title={t("camera")}
+                        subtitle={t("blocked")}
                         highlight={true} 
                     />
                     <PermissionRow
                         icon="ic:outline-mic"
-                        title="Micrófono"
-                        subtitle="Está en uso"
+                        title={t("microphone")}
+                        subtitle={t("inUse")}
                     />
                     <PermissionRow
                         icon="ic:outline-open-in-new"
-                        title="Ventanas emergentes"
-                        subtitle="Se permite (predeterminado)"
+                        title={t("popups")}
+                        subtitle={t("allowed")}
                     />
                 </div>
                 

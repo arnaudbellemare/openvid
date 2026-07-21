@@ -36,21 +36,28 @@ export async function drawCameraOverlayToCtx(
                     camVideo.addEventListener("seeked", onSeeked);
                 });
             } catch (e) {
-                console.warn("Error en seek de la cámara:", e);
+                console.warn("Camera seek failed:", e);
             }
         }
     }
 
-    const { size, left: drawX, top: drawY } = getCameraLayout(cameraConfig, canvasWidth, canvasHeight);
-    if (size <= 0) return;
+    const { width: drawWidth, height: drawHeight, left: drawX, top: drawY } = getCameraLayout(cameraConfig, canvasWidth, canvasHeight);
+    if (drawWidth <= 0 || drawHeight <= 0) return;
 
     const shortSide = Math.min(canvasWidth, canvasHeight);
     const sizePercent = cameraConfig.size * 100;
     const sizeMultiplier = 0.5 + (sizePercent - 20) / 40;
 
-    const srcShort = Math.min(camVideo.videoWidth, camVideo.videoHeight);
-    const sx = (camVideo.videoWidth - srcShort) / 2;
-    const sy = (camVideo.videoHeight - srcShort) / 2;
+    const targetAspect = drawWidth / drawHeight;
+    const sourceAspect = camVideo.videoWidth / camVideo.videoHeight;
+    const sourceWidth = sourceAspect > targetAspect
+        ? camVideo.videoHeight * targetAspect
+        : camVideo.videoWidth;
+    const sourceHeight = sourceAspect > targetAspect
+        ? camVideo.videoHeight
+        : camVideo.videoWidth / targetAspect;
+    const sx = (camVideo.videoWidth - sourceWidth) / 2;
+    const sy = (camVideo.videoHeight - sourceHeight) / 2;
 
     ctx.save();
     ctx.shadowColor = "rgba(0, 0, 0, 0.55)";
@@ -58,9 +65,9 @@ export async function drawCameraOverlayToCtx(
     ctx.shadowOffsetY = shortSide * 0.008;
 
     if (cameraConfig.shape === "circle") {
-        const centerX = drawX + size / 2;
-        const centerY = drawY + size / 2;
-        const radius = size / 2;
+        const centerX = drawX + drawWidth / 2;
+        const centerY = drawY + drawHeight / 2;
+        const radius = Math.min(drawWidth, drawHeight) / 2;
         ctx.beginPath();
         ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
         ctx.fill();
@@ -74,22 +81,22 @@ export async function drawCameraOverlayToCtx(
         const radius = cameraConfig.shape === "squircle"
             ? Math.round(85 * sizeMultiplier)
             : Math.round(6 * sizeMultiplier);
-        drawRoundedRect(ctx, drawX, drawY, size, size, radius);
+        drawRoundedRect(ctx, drawX, drawY, drawWidth, drawHeight, radius);
         ctx.fill();
         ctx.shadowColor = "transparent";
         ctx.shadowBlur = 0;
         ctx.shadowOffsetY = 0;
-        drawRoundedRect(ctx, drawX, drawY, size, size, radius);
+        drawRoundedRect(ctx, drawX, drawY, drawWidth, drawHeight, radius);
         ctx.clip();
     }
 
     if (camVideo.readyState >= 2) {
         if (cameraConfig.mirror) {
-            ctx.translate(drawX + size, drawY);
+            ctx.translate(drawX + drawWidth, drawY);
             ctx.scale(-1, 1);
-            ctx.drawImage(camVideo, sx, sy, srcShort, srcShort, 0, 0, size, size);
+            ctx.drawImage(camVideo, sx, sy, sourceWidth, sourceHeight, 0, 0, drawWidth, drawHeight);
         } else {
-            ctx.drawImage(camVideo, sx, sy, srcShort, srcShort, drawX, drawY, size, size);
+            ctx.drawImage(camVideo, sx, sy, sourceWidth, sourceHeight, drawX, drawY, drawWidth, drawHeight);
         }
     }
     ctx.restore();

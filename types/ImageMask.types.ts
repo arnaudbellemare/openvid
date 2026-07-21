@@ -16,7 +16,7 @@ export interface MaskPreset {
 export const MASK_PRESETS: MaskPreset[] = [
     {
         id: "none",
-        label: "Sin máscara",
+        label: "None",
         icon: "mdi:image-outline",
         config: { enabled: false },
     },

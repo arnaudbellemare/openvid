@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Recorder Smart Capture",
+  "version": "0.1.0",
+  "description": "Adds privacy-safe click and focus telemetry for Recorder automatic zooms.",
+  "permissions": ["tabs"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["capture.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://openvid.dev/*",
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_title": "Recorder Smart Capture"
+  }
+}

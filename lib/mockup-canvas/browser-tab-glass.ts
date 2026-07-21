@@ -4,7 +4,7 @@ import { drawRoundedRectPath, drawMockupShadow } from "./shared";
 export function drawBrowserTabGlassMockup(context: MockupCanvasContext): MockupDrawResult {
     const { ctx, x, y, width, height, config, cornerRadius, shadowBlur } = context;
     const isDark = config.darkMode;
-    const url = config.url || "Nueva pestaña";
+    const url = config.url || "New tab";
 
     const headerScale = (config.headerScale || 100) / 100;
 
@@ -26,7 +26,6 @@ export function drawBrowserTabGlassMockup(context: MockupCanvasContext): MockupD
     const dotsTabGap   = 12  * headerScale;
     const tabAddGap    = 12  * headerScale;
     const winIconGap   = 24  * headerScale;
-    const winIconMB    = 10  * headerScale;
     const winIconMR    = 4   * headerScale;
 
     const bgColor = isDark ? "#262626" : "#f9f9f9";

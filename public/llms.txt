@@ -1,8 +1,8 @@
-# OpenVid
+# Recorder
 > Free, AI-powered online video editor for crafting cinematic product demos and 3D device mockups entirely in the browser.
 
 ## Overview
-OpenVid transforms standard screen recordings into highly polished, professional product demos without the need for complex software like After Effects. By leveraging WebAssembly and WebGL, it ensures 100% privacy and local processing—your videos never leave your device. Users can add smooth zooms, interactive 3D device mockups (Rotato-style), cinematic camera tilts, and custom backgrounds to export a high-fidelity demo ready for launch.
+Recorder transforms standard screen recordings into polished product demos without requiring complex editing software. Local WebAssembly and WebGL processing keeps editing private, while smooth zooms, editable cursor motion, captions, device mockups, camera overlays, and custom backgrounds make recordings ready to share.
 
 ## Key Capabilities
 
@@ -23,6 +23,6 @@ OpenVid transforms standard screen recordings into highly polished, professional
 Designed for indie hackers, founders, developer relations (DevRel) teams, and content creators who need to turn static screenshots or raw recordings into professional, launch-ready motion videos instantly.
 
 ## Resources & Links
-*   **Official Website:** https://openvid.dev
+*   **Official Website:** configured by `NEXT_PUBLIC_SITE_URL`
 *   **Discord Community:** https://discord.gg/kM5FtydGQ
-*   **GitHub Repository:** https://github.com/CristianOlivera1/openvid
+*   **Upstream open-source project:** https://github.com/CristianOlivera1/openvid

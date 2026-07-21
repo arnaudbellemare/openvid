@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
-import { createClient } from "@/utils/supabase/client";
+import { createContext, useContext, useEffect, useState, useCallback, useRef } from "react";
+import { createClient, isSupabaseConfigured } from "@/utils/supabase/client";
 import type { User, Session, AuthChangeEvent } from "@supabase/supabase-js";
 
 export interface UserProfile {
@@ -31,10 +31,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [loading, setLoading] = useState(true);
-  const supabase = createClient();
+  const [loading, setLoading] = useState(isSupabaseConfigured);
+  const [supabase] = useState(createClient);
+  const currentUserIdRef = useRef<string | null>(null);
 
   const fetchProfile = useCallback(async (userId: string) => {
+    if (!supabase) return null;
     try {
       const { data, error } = await supabase
         .from("user_profiles")
@@ -56,13 +58,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshProfile = async () => {
     if (user) {
-      const profileData = await fetchProfile(user.id);
-      setProfile(profileData);
+      const userId = user.id;
+      const profileData = await fetchProfile(userId);
+      if (currentUserIdRef.current === userId) setProfile(profileData);
     }
   };
 
   useEffect(() => {
     let mounted = true;
+    if (!supabase) {
+      return () => { mounted = false; };
+    }
 
     const initializeAuth = async () => {
       try {
@@ -74,11 +80,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         setSession(initialSession);
         setUser(initialSession?.user ?? null);
+        currentUserIdRef.current = initialSession?.user.id ?? null;
         setLoading(false);
 
         if (initialSession?.user) {
           const profileData = await fetchProfile(initialSession.user.id);
-          if (mounted) {
+          if (mounted && currentUserIdRef.current === initialSession.user.id) {
             setProfile(profileData);
           }
         }
@@ -93,12 +100,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (_event: AuthChangeEvent, newSession: Session | null) => {
+      currentUserIdRef.current = newSession?.user.id ?? null;
       setSession(newSession);
       setUser(newSession?.user ?? null);
 
       if (newSession?.user) {
         fetchProfile(newSession.user.id).then((profileData) => {
-          if (mounted) setProfile(profileData);
+          if (mounted && currentUserIdRef.current === newSession.user.id) setProfile(profileData);
         });
       } else {
         setProfile(null);
@@ -114,7 +122,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [supabase, fetchProfile]);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    currentUserIdRef.current = null;
+    await supabase?.auth.signOut();
     setUser(null);
     setProfile(null);
     setSession(null);

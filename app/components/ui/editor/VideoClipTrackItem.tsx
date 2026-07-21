@@ -14,10 +14,8 @@ interface VideoClipTrackItemProps {
     contentWidth: number;
     totalDuration: number;
     otherClips: VideoTrackClip[];
-    currentTime?: number;
     onSelect: () => void;
     onUpdate: (updates: Partial<VideoTrackClip>) => void;
-    onDelete?: () => void;
     onDragStateChange?: (isDragging: boolean) => void;
     zoomLevel: number;
     playheadX: MotionValue<number>;
@@ -30,10 +28,8 @@ export function VideoClipTrackItem({
     contentWidth,
     totalDuration,
     otherClips,
-    currentTime = 0,
     onSelect,
     onUpdate,
-    onDelete,
     onDragStateChange,
     zoomLevel,
     playheadX,
@@ -61,8 +57,6 @@ export function VideoClipTrackItem({
 
     const initialLeft = timeToPixels(clip.startTime);
     const initialWidth = timeToPixels(clipDuration);
-
-    const clipEndTime = clip.startTime + clipDuration;
 
     const progressWidth = useTransform(
         playheadX,

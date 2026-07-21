@@ -19,6 +19,7 @@
 
 # production
 /build
+/native/macos/.build/
 
 # misc
 .DS_Store
@@ -47,3 +48,7 @@ BACKEND_SPEC.md
 BACKEND_TESTING.md
 /openvid-back
 /lib/video-canvas
+
+# Remotion local render cache
+.remotion-test.mp4
+.render-test.mjs

@@ -18,7 +18,8 @@ import { useUndoRedo } from "@/hooks/useUndoRedo";
 import { clearAllThumbnailCache } from "@/lib/thumbnail-cache";
 import { addVideoToLibrary, addVideoToLibraryWithMetadata, getLibraryVideoCount, getLibraryVideo, findExistingVideo } from "@/lib/videos-library";
 import { calculateTotalDuration, findNextClipPosition, getClipAtTime, splitClipAtTime, type VideoTrackClip } from "@/types/video-track.types";
-import type { ExportQuality, BackgroundTab, VideoCanvasHandle, BackgroundColorConfig, AspectRatio, CropArea, ZoomFragment, AudioTrack, ImageExportFormat } from "@/types";
+import type { ExportQuality, ExportSettings, BackgroundTab, VideoCanvasHandle, BackgroundColorConfig, AspectRatio, CropArea, ZoomFragment, AudioTrack, ImageExportFormat, CursorConfig, KeystrokeConfig, CaptionCue, CaptionConfig } from "@/types";
+import { DEFAULT_CURSOR_CONFIG, DEFAULT_KEYSTROKE_CONFIG, DEFAULT_CAPTION_CONFIG } from "@/types";
 import type { TrimRange } from "@/types/timeline.types";
 import type { MockupConfig, MenuPage } from "@/types/mockup.types";
 import type { EditorState } from "@/types/editor-state.types";
@@ -40,13 +41,32 @@ import { canAddFragmentAt, findValidFragmentPosition } from "@/app/components/ui
 import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 import { TimelineSkeleton } from "@/app/components/ui/Skeleton";
 import { AudioTrimModal } from "@/app/components/ui/editor/AudioTrimModal";
-import { useAuth } from "@/app/contexts/useAuth";
 import { useMockup3dContext } from "@/app/contexts/Mockup3dContext";
 import { VIDEO_Z_INDEX } from "@/lib/constants";
-import Image from "next/image";
 import Link from "next/link";
 import { TooltipAction } from "@/components/ui/tooltip-action";
+import { RecorderBrand } from "@/components/ui/RecorderBrand";
 import { bgImagesDelete, bgImagesGetAll, bgImagesSave } from "@/lib/bg-images-idb";
+import { generateAutomaticZoomFragments } from "@/lib/automatic-zoom-planner";
+import { readNativeRecordingSidecar } from "@/lib/native-recording-manifest";
+import { normalizeCaptionCues, parseCaptionText } from "@/lib/captions";
+import { normalizeAudioEnhancementConfig } from "@/lib/audio-enhancement";
+import { DEFAULT_AUDIO_ENHANCEMENT_CONFIG, type AudioEnhancementConfig } from "@/types/audio.types";
+import { buildTimelineTranscriptionAudio } from "@/lib/local-transcription";
+import { transcribeLocally } from "@/lib/local-transcription-client";
+import type { TranscriptionLanguage, TranscriptionProgress } from "@/types/transcription.types";
+import type { EditorPreset } from "@/types/preset.types";
+import { applyEditorPreset, createEditorPreset } from "@/lib/editor-presets";
+import { publishRecordingShare } from "@/lib/recording-shares-client";
+import type { PublishShareOptions, PublishShareProgress, RecordingShare } from "@/types/share.types";
+import { SmartTrimDialog } from "@/app/components/ui/editor/SmartTrimDialog";
+import { useTranslations } from "next-intl";
+import {
+    buildSmartTrimAudioTracks,
+    buildSmartTrimClips,
+    mapBoundaryThroughCuts,
+    type TimeRange,
+} from "@/lib/smart-trim";
 
 const ControlPanel = lazy(() => import("@/app/components/ui/editor/ControlPanel").then(mod => ({ default: mod.ControlPanel })));
 const Timeline = lazy(() => import("@/app/components/ui/editor/Timeline").then(mod => ({ default: mod.Timeline })));
@@ -56,11 +76,10 @@ const ImageCropperModal = lazy(() => import("@/app/components/ui/editor/ImageCro
 const PhotoEditorPlaceholder = lazy(() => import("@/app/components/ui/editor/PhotoEditorPlaceholder").then(mod => ({ default: mod.PhotoEditorPlaceholder })));
 
 export default function Editor() {
+    const audioErrorsT = useTranslations("audioMenu.errors");
     // Editor mode (video/photo) from URL params
     const { mode: editorMode, isVideoMode, isPhotoMode } = useEditorMode();
 
-    // Auth — needed for building production-ready Recipe JSON
-    const { user } = useAuth();
     const {
         imagePhoneActive, setImagePhoneActive,
         imagePhoneX, setImagePhoneX,
@@ -123,7 +142,6 @@ export default function Editor() {
         projects: imageProjects,
         currentProject,
         isLoading: isLoadingProjects,
-        isSaving: isSavingProject,
         createProject,
         saveCurrentProject,
         switchToProject,
@@ -226,6 +244,46 @@ export default function Editor() {
     // Zoom fragments state
     const [zoomFragments, setZoomFragments] = useState<ZoomFragment[]>([]);
     const [selectedZoomFragmentId, setSelectedZoomFragmentId] = useState<string | null>(null);
+    const [cursorConfig, setCursorConfig] = useState<CursorConfig>(DEFAULT_CURSOR_CONFIG);
+    const [keystrokeConfig, setKeystrokeConfig] = useState<KeystrokeConfig>(DEFAULT_KEYSTROKE_CONFIG);
+    const [captionCues, setCaptionCues] = useState<CaptionCue[]>([]);
+    const [captionConfig, setCaptionConfig] = useState<CaptionConfig>(DEFAULT_CAPTION_CONFIG);
+    const handleCursorConfigChange = useCallback((updates: Partial<CursorConfig>) => {
+        setCursorConfig((current) => ({ ...current, ...updates }));
+    }, []);
+    const handleKeystrokeConfigChange = useCallback((updates: Partial<KeystrokeConfig>) => {
+        setKeystrokeConfig((current) => ({ ...current, ...updates }));
+    }, []);
+    const handleCaptionConfigChange = useCallback((updates: Partial<CaptionConfig>) => {
+        setCaptionConfig((current) => ({ ...current, ...updates }));
+    }, []);
+    const handleCaptionImport = useCallback(async (file: File) => {
+        if (file.size > 2 * 1024 * 1024) throw new Error("Caption file is too large.");
+        const cues = parseCaptionText(await file.text(), videoDuration);
+        if (cues.length > 0) setCaptionCues(cues);
+        return cues.length;
+    }, [videoDuration]);
+    const handleCaptionAdd = useCallback(() => {
+        if (videoDuration <= 0) return;
+        const startTime = Math.min(Math.max(0, currentTime), Math.max(0, videoDuration - 0.1));
+        const endTime = Math.min(videoDuration, startTime + 2.5);
+        setCaptionCues((current) => normalizeCaptionCues([
+            ...current,
+            { id: crypto.randomUUID(), startTime, endTime, text: "New caption" },
+        ], videoDuration));
+    }, [currentTime, videoDuration]);
+    const handleCaptionUpdate = useCallback((id: string, updates: Partial<CaptionCue>) => {
+        setCaptionCues((current) => current.map((cue) => {
+            if (cue.id !== id) return cue;
+            const next = { ...cue, ...updates };
+            if (updates.startTime !== undefined) next.startTime = Math.max(0, Math.min(next.startTime, next.endTime - 0.08));
+            if (updates.endTime !== undefined) next.endTime = Math.min(videoDuration, Math.max(next.endTime, next.startTime + 0.08));
+            return next;
+        }).sort((a, b) => a.startTime - b.startTime));
+    }, [videoDuration]);
+    const handleCaptionDelete = useCallback((id: string) => {
+        setCaptionCues((current) => current.filter((cue) => cue.id !== id));
+    }, []);
 
     // Ref to always have the latest zoomFragments value (prevents stale closures)
     const zoomFragmentsRef = useRef<ZoomFragment[]>([]);
@@ -246,11 +304,16 @@ export default function Editor() {
     const [audioTracks, setAudioTracks] = useState<import("@/types/audio.types").AudioTrack[]>([]);
     const [muteOriginalAudio, setMuteOriginalAudio] = useState<boolean>(false);
     const [masterVolume, setMasterVolume] = useState<number>(1);
+    const [audioEnhancement, setAudioEnhancement] = useState<AudioEnhancementConfig>({ ...DEFAULT_AUDIO_ENHANCEMENT_CONFIG });
+    const [videoBlob, setVideoBlob] = useState<Blob | null>(null);
+    const [globalSpeed, setGlobalSpeed] = useState<number>(1);
     const [selectedAudioTrackId, setSelectedAudioTrackId] = useState<string | null>(null);
     // Whether the currently loaded source video file contains an audio stream
     const [videoHasAudioTrack, setVideoHasAudioTrack] = useState<boolean>(true);
 
-    const [isRecordedVideo, setIsRecordedVideo] = useState<boolean>(false);
+    const handleAudioEnhancementChange = useCallback((updates: Partial<AudioEnhancementConfig>) => {
+        setAudioEnhancement((current) => normalizeAudioEnhancementConfig({ ...current, ...updates }));
+    }, []);
 
     // Camera overlay state (from recorded video's camera track, or post-record adjustments)
     const [cameraConfig, setCameraConfig] = useState<CameraConfig | null>(null);
@@ -262,7 +325,7 @@ export default function Editor() {
 
     const handleCameraClick = useCallback(() => {
         setActiveTool("camera");
-    }, []);
+    }, [setActiveTool]);
 
     // Auto-save current image project when configurations change
     const autoSaveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -315,7 +378,8 @@ export default function Editor() {
         backgroundTab, selectedWallpaper, backgroundBlur, selectedImageUrl,
         backgroundColorConfig, padding, roundedCorners, shadows, aspectRatio,
         customDimensions, cropArea, mockupId, mockupConfig, canvasElements,
-        videoTransform, imageTransform, apply3DToBackground, imageMaskConfig, imageZoomScale
+        videoTransform, imageTransform, apply3DToBackground, imageMaskConfig, imageZoomScale,
+        imagePhoneActive
     ]);
 
     useEffect(() => {
@@ -563,7 +627,7 @@ export default function Editor() {
             setSelectedAudioTrackId(null);
             setActiveTool("elements");
         }
-    }, []);
+    }, [setActiveTool]);
     // Image export handler - using html-to-image with fixed dimensions
     const handleImageExport = useCallback(async (
         format: ImageExportFormat,
@@ -571,6 +635,9 @@ export default function Editor() {
         scale: number
     ) => {
         if (!canvasRef.current) return;
+        const originalSrcs = new Map<HTMLImageElement, string>();
+        let previousSingleSelection: string | null = null;
+        let previousSelectionState: ReturnType<NonNullable<VideoCanvasHandle["clearAllSelection"]>> | undefined;
 
         try {
             setImageExportProgress({ status: "preparing", progress: 0, message: "Preparing export..." });
@@ -581,8 +648,6 @@ export default function Editor() {
             }
 
             const imageElements = previewContainer.querySelectorAll('img');
-            const originalSrcs = new Map<HTMLImageElement, string>();
-
             await Promise.all(Array.from(imageElements).map(async (img) => {
                 const src = img.src;
                 if (!src.startsWith('blob:') && !src.startsWith('data:')) return;
@@ -621,14 +686,19 @@ export default function Editor() {
 
             exportWidth = Math.round(exportWidth * scale);
             exportHeight = Math.round(exportHeight * scale);
+            const exportPixels = exportWidth * exportHeight;
+            const maxExportPixels = 64 * 1024 * 1024;
+            if (!Number.isSafeInteger(exportPixels) || exportPixels <= 0 || exportPixels > maxExportPixels) {
+                throw new Error("The requested image is too large to export safely. Reduce the dimensions or quality scale.");
+            }
 
             const hasTransparentBackground = selectedWallpaper === -1;
 
             // Temporarily clear ALL selection indicators (single, multi, and mockup border)
             // so they don't appear in the html-to-image capture
-            const prevSingleSelection = selectedElementId;
+            previousSingleSelection = selectedElementId;
             selectCanvasElement(null);
-            const prevSelectionState = canvasRef.current?.clearAllSelection?.();
+            previousSelectionState = canvasRef.current?.clearAllSelection?.();
 
             await new Promise(resolve => setTimeout(resolve, 80));
 
@@ -642,22 +712,18 @@ export default function Editor() {
                 pixelRatio: 1,
             });
 
-            // Restore all selection state after capture
-            if (prevSingleSelection) selectCanvasElement(prevSingleSelection);
-            if (prevSelectionState) canvasRef.current?.restoreSelectionState?.(prevSelectionState);
-
-            originalSrcs.forEach((originalSrc, img) => {
-                img.src = originalSrc;
-            });
-
             if (!blob) throw new Error("Failed to generate image blob");
+            const requestedMimeType = `image/${format}`;
+            if (blob.type !== requestedMimeType) {
+                throw new Error(`${format.toUpperCase()} export is not supported by this browser.`);
+            }
 
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
-            link.download = `openvid-${Date.now()}.${format}`;
+            link.download = `recorder-${Date.now()}.${format}`;
             link.href = url;
             link.click();
-            URL.revokeObjectURL(url);
+            setTimeout(() => URL.revokeObjectURL(url), 0);
 
             setImageExportProgress({ status: "complete", progress: 100, message: "Export complete!" });
             setTimeout(() => setImageExportProgress({ status: "idle", progress: 0, message: "" }), 2000);
@@ -666,8 +732,12 @@ export default function Editor() {
             const errorMessage = error instanceof Error ? error.message : "Unknown error occurred";
             setImageExportProgress({ status: "error", progress: 0, message: `Export failed: ${errorMessage}` });
             setTimeout(() => setImageExportProgress({ status: "idle", progress: 0, message: "" }), 4000);
+        } finally {
+            if (previousSingleSelection) selectCanvasElement(previousSingleSelection);
+            if (previousSelectionState) canvasRef.current?.restoreSelectionState?.(previousSelectionState);
+            originalSrcs.forEach((originalSrc, img) => { img.src = originalSrc; });
         }
-    }, [imageUrl, imageDimensions, selectedWallpaper, aspectRatio, customDimensions, selectedElementId, selectCanvasElement]);
+    }, [imageUrl, selectedWallpaper, aspectRatio, customAspectRatio, selectedElementId, selectCanvasElement]);
     useEffect(() => {
         if (!isPhotoMode || !imageUrl || !canvasRef.current) {
             setCanvasImageUrl(null);
@@ -733,6 +803,10 @@ export default function Editor() {
         videoClipsRef.current = videoClips;
     }, [videoClips]);
     const [selectedVideoClipId, setSelectedVideoClipId] = useState<string | null>(null);
+    const [smartTrimTarget, setSmartTrimTarget] = useState<{
+        clip: VideoTrackClip;
+        blob: Blob;
+    } | null>(null);
 
     // Multi-video playback: store video blobs and URLs indexed by libraryVideoId
     const videoBlobsRef = useRef<Map<string, Blob>>(new Map());
@@ -741,6 +815,27 @@ export default function Editor() {
     const activeClipDataRef = useRef<VideoTrackClip | null>(null);
     const clipAudioStateRef = useRef<Map<string, boolean>>(new Map());
     const muteOriginalAudioRef = useRef<boolean>(false);
+
+    const handleCaptionTranscribe = useCallback(async (
+        language: TranscriptionLanguage,
+        signal: AbortSignal,
+        onProgress: (progress: TranscriptionProgress) => void,
+    ) => {
+        onProgress({ phase: "decoding", progress: 0 });
+        const { samples } = await buildTimelineTranscriptionAudio({
+            clips: videoClips,
+            clipBlobs: videoBlobsRef.current,
+            fallbackBlob: videoBlob,
+            speed: globalSpeed,
+            signal,
+        });
+        if (signal.aborted) throw new DOMException("Transcription cancelled", "AbortError");
+        onProgress({ phase: "decoding", progress: 1 });
+        const cues = await transcribeLocally({ samples, language, signal, onProgress });
+        if (cues.length > 0) setCaptionCues(normalizeCaptionCues(cues, videoDuration));
+        onProgress({ phase: "complete", progress: 1 });
+        return cues.length;
+    }, [globalSpeed, videoBlob, videoClips, videoDuration]);
 
     const lastTimeUpdateRef = useRef(0);
     const REACT_TIME_UPDATE_INTERVAL_MS = 33;
@@ -851,35 +946,49 @@ export default function Editor() {
         };
     }, []);
 
+    const buildCurrentEditorState = useCallback((): EditorState => ({
+        backgroundTab, selectedWallpaper, backgroundBlur, padding, roundedCorners, shadows,
+        selectedImageUrl, backgroundColorConfig, aspectRatio, customDimensions, cropArea,
+        trimRange, zoomFragments, mockupId, mockupConfig, canvasElements, audioTracks,
+        muteOriginalAudio, masterVolume, audioEnhancement, cameraConfig, videoTransform, imageTransform,
+        apply3DToBackground, imageMaskConfig, videoMaskConfig, imagePhoneActive, imagePhoneX,
+        imagePhoneY, imagePhoneScale, imagePhoneRotX, imagePhoneRotY, imagePhoneRotZ,
+        imagePhonePerspective, imagePhoneDevice, imagePhonePresetId, imagePhoneOpening,
+        imagePhoneShadow, imagePhoneShadowColor, imagePhoneRefWidth, cursorConfig, keystrokeConfig,
+        videoClips, captionCues, captionConfig,
+    }), [
+        backgroundTab, selectedWallpaper, backgroundBlur, padding, roundedCorners, shadows,
+        selectedImageUrl, backgroundColorConfig, aspectRatio, customDimensions, cropArea, trimRange,
+        zoomFragments, mockupId, mockupConfig, canvasElements, audioTracks, muteOriginalAudio,
+        masterVolume, audioEnhancement, cameraConfig, videoTransform, imageTransform, apply3DToBackground,
+        imageMaskConfig, videoMaskConfig, imagePhoneActive, imagePhoneX, imagePhoneY, imagePhoneScale,
+        imagePhoneRotX, imagePhoneRotY, imagePhoneRotZ, imagePhonePerspective, imagePhoneDevice,
+        imagePhonePresetId, imagePhoneOpening, imagePhoneShadow, imagePhoneShadowColor, imagePhoneRefWidth,
+        cursorConfig, keystrokeConfig, videoClips, captionCues, captionConfig,
+    ]);
+
     const updateEditorStateDebounced = useRef<NodeJS.Timeout | null>(null);
     useEffect(() => {
         if (updateEditorStateDebounced.current) clearTimeout(updateEditorStateDebounced.current);
 
         updateEditorStateDebounced.current = setTimeout(() => {
-            setEditorState({
-                backgroundTab, selectedWallpaper, backgroundBlur, padding, roundedCorners, shadows,
-                selectedImageUrl, backgroundColorConfig, aspectRatio, customDimensions, cropArea,
-                trimRange, zoomFragments, mockupId, mockupConfig, canvasElements, audioTracks,
-                muteOriginalAudio, masterVolume, cameraConfig, videoTransform, imageTransform,
-                apply3DToBackground, imageMaskConfig, videoMaskConfig, imagePhoneActive, imagePhoneX,
-                imagePhoneY, imagePhoneScale, imagePhoneRotX, imagePhoneRotY, imagePhoneRotZ,
-                imagePhonePerspective, imagePhoneDevice, imagePhonePresetId, imagePhoneOpening,
-                imagePhoneShadow, imagePhoneShadowColor, imagePhoneRefWidth
-            });
+            setEditorState(buildCurrentEditorState());
         }, 300);
 
         return () => {
             if (updateEditorStateDebounced.current) clearTimeout(updateEditorStateDebounced.current);
         };
-    }, [
-        backgroundTab, selectedWallpaper, backgroundBlur, padding, roundedCorners, shadows,
-        selectedImageUrl, backgroundColorConfig, aspectRatio, customDimensions, cropArea, trimRange,
-        zoomFragments, mockupId, mockupConfig, canvasElements, audioTracks, muteOriginalAudio,
-        masterVolume, cameraConfig, videoTransform, imageTransform, apply3DToBackground, imageMaskConfig,
-        videoMaskConfig, imagePhoneActive, imagePhoneX, imagePhoneY, imagePhoneScale, imagePhoneRotX,
-        imagePhoneRotY, imagePhoneRotZ, imagePhonePerspective, imagePhoneDevice, imagePhonePresetId,
-        imagePhoneOpening, imagePhoneShadow, imagePhoneShadowColor, imagePhoneRefWidth, setEditorState
-    ]);
+    }, [buildCurrentEditorState, setEditorState]);
+
+    const handlePresetCreate = useCallback((name: string) => createEditorPreset(name, buildCurrentEditorState()), [buildCurrentEditorState]);
+    const handlePresetApply = useCallback((preset: EditorPreset) => {
+        if (updateEditorStateDebounced.current) clearTimeout(updateEditorStateDebounced.current);
+        const current = buildCurrentEditorState();
+        const next = applyEditorPreset(current, preset);
+        setEditorState(current, true);
+        setEditorState(next);
+        setUndoRedoVersion((version) => version + 1);
+    }, [buildCurrentEditorState, setEditorState]);
 
     const prevUndoRedoVersionRef = useRef(undoRedoVersion);
     useEffect(() => {
@@ -899,7 +1008,6 @@ export default function Editor() {
         setAspectRatio(editorState.aspectRatio);
         setCustomDimensions(editorState.customDimensions);
         setCropArea(editorState.cropArea);
-        setTrimRange(editorState.trimRange);
         setZoomFragments(editorState.zoomFragments);
         setMockupId(editorState.mockupId);
         setMockupConfig(editorState.mockupConfig);
@@ -907,6 +1015,7 @@ export default function Editor() {
         setAudioTracks(editorState.audioTracks);
         setMuteOriginalAudio(editorState.muteOriginalAudio);
         setMasterVolume(editorState.masterVolume);
+        setAudioEnhancement(normalizeAudioEnhancementConfig(editorState.audioEnhancement));
         setCameraConfig(editorState.cameraConfig);
         setVideoTransform(editorState.videoTransform);
         setImageTransform(editorState.imageTransform);
@@ -927,11 +1036,34 @@ export default function Editor() {
         setImagePhoneShadow(editorState.imagePhoneShadow);
         setImagePhoneShadowColor(editorState.imagePhoneShadowColor);
         setImagePhoneRefWidth(editorState.imagePhoneRefWidth ?? 0);
+        setCursorConfig(editorState.cursorConfig ?? DEFAULT_CURSOR_CONFIG);
+        setKeystrokeConfig(editorState.keystrokeConfig ?? DEFAULT_KEYSTROKE_CONFIG);
+        setCaptionCues(editorState.captionCues ?? []);
+        setCaptionConfig(editorState.captionConfig ?? DEFAULT_CAPTION_CONFIG);
+        const restoredClips = editorState.videoClips ?? [];
+        setVideoClips(restoredClips);
+        const restoredDuration = calculateTotalDuration(restoredClips);
+        setVideoDuration(restoredDuration);
+        const restoredTrimStart = Math.min(Math.max(0, editorState.trimRange.start), restoredDuration);
+        const restoredTrimEnd = editorState.trimRange.end > 0
+            ? Math.min(Math.max(restoredTrimStart, editorState.trimRange.end), restoredDuration)
+            : restoredDuration;
+        setTrimRange({ start: restoredTrimStart, end: restoredTrimEnd });
+        const restoredActiveClip = restoredClips.find((clip) => clip.id === selectedVideoClipId) ?? restoredClips[0] ?? null;
+        setSelectedVideoClipId(restoredActiveClip?.id ?? null);
+        activeClipIdRef.current = restoredActiveClip?.id ?? null;
+        activeClipDataRef.current = restoredActiveClip;
 
         setTimeout(() => {
             isRestoringProjectRef.current = false;
         }, 500);
-    }, [undoRedoVersion]);
+    }, [
+        undoRedoVersion, editorState, selectedVideoClipId,
+        setImagePhoneActive, setImagePhoneX, setImagePhoneY, setImagePhoneScale,
+        setImagePhoneRotX, setImagePhoneRotY, setImagePhoneRotZ, setImagePhonePerspective,
+        setImagePhoneDevice, setImagePhonePresetId, setImagePhoneOpening, setImagePhoneShadow,
+        setImagePhoneShadowColor, setImagePhoneRefWidth,
+    ]);
 
     // Handler para cambiar el mockup
     const handleMockupChange = useCallback((newMockupId: string) => {
@@ -1006,7 +1138,7 @@ export default function Editor() {
         setCanvasElements(prev => [...prev, newElement]);
         setSelectedElementId(newElement.id);
         setActiveTool("elements");
-    }, [copiedElement]);
+    }, [copiedElement, setActiveTool]);
 
     const bringToFront = useCallback((id: string) => {
         // Get elements that are above the video (zIndex >= VIDEO_Z_INDEX)
@@ -1043,7 +1175,7 @@ export default function Editor() {
         try {
             const MAX_AUDIO_TRACKS = 5;
             if (audioTracks.length >= MAX_AUDIO_TRACKS) {
-                alert(`Máximo ${MAX_AUDIO_TRACKS} pistas de audio permitidas.`);
+                alert(audioErrorsT("maxTracks", { count: MAX_AUDIO_TRACKS }));
                 return;
             }
 
@@ -1093,9 +1225,9 @@ export default function Editor() {
             }
         } catch (error) {
             console.error('Error uploading audio:', error);
-            alert('Error al subir el audio. Por favor intenta de nuevo.');
+            alert(audioErrorsT("uploadFailed"));
         }
-    }, [audioTracks, videoDuration]);
+    }, [audioErrorsT, audioTracks, videoDuration]);
 
     const handleAudioDelete = useCallback((audioId: string) => {
         setUploadedAudios(prev => {
@@ -1115,7 +1247,7 @@ export default function Editor() {
 
         const MAX_AUDIO_TRACKS = 5;
         if (audioTracks.length >= MAX_AUDIO_TRACKS) {
-            alert(`Máximo ${MAX_AUDIO_TRACKS} pistas de audio permitidas.`);
+            alert(audioErrorsT("maxTracks", { count: MAX_AUDIO_TRACKS }));
             return;
         }
 
@@ -1141,7 +1273,7 @@ export default function Editor() {
         if (audioTracks.length === 0) {
             setMuteOriginalAudio(true);
         }
-    }, [uploadedAudios, audioTracks]);
+    }, [audioErrorsT, uploadedAudios, audioTracks]);
 
     const handleUpdateAudioTrack = useCallback((trackId: string, updates: Partial<import("@/types/audio.types").AudioTrack>) => {
         setAudioTracks(prev => prev.map(track =>
@@ -1175,7 +1307,7 @@ export default function Editor() {
             setSelectedElementId(null);
             setActiveTool("audio");
         }
-    }, []);
+    }, [setActiveTool]);
 
     const [thumbnailClipId, setThumbnailClipId] = useState<string | null>(null);
 
@@ -1323,9 +1455,39 @@ export default function Editor() {
 
     const { exportVideo, cancelExport, exportProgress } = useVideoExport(videoRef, canvasRef);
     const { uploadVideo, loadUploadedVideo, isUploading } = useVideoUpload();
-    const [videoBlob, setVideoBlob] = useState<Blob | null>(null);
 
-    const handleExport = (quality: ExportQuality) => {
+    const buildVideoExportSettings = useCallback((quality: ExportQuality, onBlobReady?: ExportSettings["onBlobReady"]): ExportSettings => ({
+        quality,
+        videoBlob: videoBlob ?? undefined,
+        transparentBackground: selectedWallpaper === -1,
+        trim: trimRange.end > trimRange.start ? { start: trimRange.start, end: trimRange.end } : undefined,
+        muteOriginalAudio,
+        videoHasAudioTrack,
+        audioTracks: audioTracks.map((track) => {
+            const audio = uploadedAudios.find((item) => item.id === track.audioId);
+            return {
+                audioUrl: audio?.url || "",
+                startTime: track.startTime,
+                duration: track.duration,
+                trimStart: track.trimStart ?? 0,
+                volume: track.volume,
+                loop: track.loop,
+            };
+        }),
+        masterVolume,
+        audioEnhancement,
+        videoClips: videoClips.length > 0 ? videoClips : undefined,
+        videoClipBlobs: videoClips.length > 0 ? videoBlobsRef.current : undefined,
+        clipAudioStates: Object.fromEntries(clipAudioStateRef.current),
+        speed: globalSpeed,
+        onBlobReady,
+    }), [
+        videoBlob, selectedWallpaper, trimRange.start, trimRange.end, muteOriginalAudio,
+        videoHasAudioTrack, audioTracks, uploadedAudios, masterVolume, audioEnhancement,
+        videoClips, globalSpeed,
+    ]);
+
+    const handleExport = useCallback((quality: ExportQuality) => {
         /* console.log("=== RECIPE JSON PARA BACKEND (PRUEBAS) ===");
          const userId = user?.id ?? "USER-ID-NO-DISPONIBLE";
          const appOrigin = window.location.origin;
@@ -1406,33 +1568,36 @@ export default function Editor() {
             audioEl.pause();
         }
 
-        exportVideo({
-            quality,
-            videoBlob: videoBlob ?? undefined,
-            transparentBackground: selectedWallpaper === -1,
-            trim: trimRange.end > trimRange.start ? { start: trimRange.start, end: trimRange.end } : undefined,
-            muteOriginalAudio,
-            videoHasAudioTrack: videoHasAudioTrack,
-            audioTracks: audioTracks.map(track => {
-                const audio = uploadedAudios.find(a => a.id === track.audioId);
-                return {
-                    audioUrl: audio?.url || '',
-                    startTime: track.startTime,
-                    duration: track.duration,
-                    trimStart: track.trimStart ?? 0,
-                    volume: track.volume,
-                    loop: track.loop,
-                };
-            }),
-            masterVolume,
-            videoClips: videoClips.length > 0 ? videoClips : undefined,
-            videoClipBlobs: videoClips.length > 1 ? videoBlobsRef.current : undefined,
-            clipAudioStates: Object.fromEntries(clipAudioStateRef.current),
-            speed: globalSpeed
-        }).finally(() => {
+        exportVideo(buildVideoExportSettings(quality)).finally(() => {
             isExportingRef.current = false;
         });
-    };
+    }, [buildVideoExportSettings, exportVideo]);
+
+    const handlePublishShare = useCallback(async (
+        options: PublishShareOptions,
+        onProgress: (progress: PublishShareProgress) => void,
+    ): Promise<RecordingShare> => {
+        onProgress({ phase: "rendering", progress: 0 });
+        let renderedBlob: Blob | null = null;
+        isExportingRef.current = true;
+        for (const audioEl of audioElementsRef.current.values()) audioEl.pause();
+        try {
+            const settings = buildVideoExportSettings("1080p", (blob) => { renderedBlob = blob; });
+            settings.transparentBackground = false;
+            await exportVideo(settings);
+        } finally {
+            isExportingRef.current = false;
+        }
+        if (!renderedBlob) throw new Error("The final video could not be rendered for sharing.");
+        const contentDuration = trimRange.end > trimRange.start ? trimRange.end - trimRange.start : videoDuration;
+        return publishRecordingShare({
+            blob: renderedBlob,
+            durationSeconds: contentDuration > 0 ? contentDuration / Math.max(0.1, globalSpeed) : null,
+            options,
+            onUploadProgress: (progress) => onProgress({ phase: "uploading", progress }),
+            onPublishing: () => onProgress({ phase: "publishing", progress: 0.98 }),
+        });
+    }, [buildVideoExportSettings, exportVideo, globalSpeed, trimRange.end, trimRange.start, videoDuration]);
 
     const showNewVideosBadge = useCallback((count: number) => {
         if (newVideosBadgeTimeoutRef.current) {
@@ -1448,13 +1613,33 @@ export default function Editor() {
         }
     }, []);
 
-    const handleVideoUpload = useCallback(async (file: File) => {
+    const handleVideoUpload = useCallback(async (file: File, sidecar?: File) => {
         const hasExistingClips = videoClipsRef.current.length > 0;
+        let nativeInteractions: import("@/types/interaction.types").RecordingInteraction[] = [];
+        let nativeCursorSamples: import("@/types/cursor.types").CursorSample[] = [];
+        let nativeKeystrokes: import("@/types/keystroke.types").KeystrokeEvent[] = [];
+        if (sidecar) {
+            try {
+                const manifest = await readNativeRecordingSidecar(sidecar);
+                if (manifest.videoFile !== file.name) {
+                    throw new Error(`This sidecar belongs to ${manifest.videoFile}, not ${file.name}.`);
+                }
+                nativeInteractions = manifest.interactions;
+                nativeCursorSamples = manifest.cursorSamples;
+                nativeKeystrokes = manifest.keystrokes;
+            } catch (error) {
+                console.warn("Failed to import native recording sidecar:", error);
+                return;
+            }
+        }
 
         // Add video to library first
         let libraryVideo: Awaited<ReturnType<typeof addVideoToLibrary>> | null = null;
         try {
-            libraryVideo = await addVideoToLibrary(file);
+            libraryVideo = await addVideoToLibrary(file, {
+                cursorSamples: nativeCursorSamples,
+                keystrokes: nativeKeystrokes,
+            });
             const count = await getLibraryVideoCount();
             showNewVideosBadge(hasExistingClips ? count : 0);
             setVideosLibraryRefresh(prev => prev + 1);
@@ -1478,6 +1663,8 @@ export default function Editor() {
         activeClipDataRef.current = null;
         setVideoBlob(file);
         if (libraryVideo) {
+            videoBlobsRef.current.set(libraryVideo.id, file);
+            videoUrlsRef.current.set(libraryVideo.id, URL.createObjectURL(file));
             const originalHasAudio = libraryVideo.originalHasAudio !== false;
             setVideoHasAudioTrack(originalHasAudio);
             if (!originalHasAudio) setMuteOriginalAudio(true);
@@ -1490,7 +1677,7 @@ export default function Editor() {
             console.warn("Failed to clear thumbnails:", error);
         }
 
-        const uploadedData = await uploadVideo(file);
+        const uploadedData = await uploadVideo(file, nativeInteractions, nativeCursorSamples, nativeKeystrokes);
         if (uploadedData && libraryVideo) {
             lastLoadedVideoIdRef.current = uploadedData.videoId;
 
@@ -1512,6 +1699,8 @@ export default function Editor() {
                 thumbnailUrl: libraryVideo.thumbnailUrl,
                 width: uploadedData.width,
                 height: uploadedData.height,
+                cursorSamples: uploadedData.cursorSamples,
+                keystrokes: uploadedData.keystrokes,
             };
             clipAudioStateRef.current.set(libraryVideo.id, libraryVideo.hasAudio !== false);
             activeClipIdRef.current = newClip.id;
@@ -1519,14 +1708,21 @@ export default function Editor() {
             setVideoClips([newClip]);
             setSelectedVideoClipId(newClip.id);
 
-            const defaultFragments = generateDefaultZoomFragments(uploadedData.duration);
-            setZoomFragments(defaultFragments);
+            const automaticFragments = generateAutomaticZoomFragments(
+                uploadedData.interactions,
+                uploadedData.duration
+            );
+            setZoomFragments(
+                automaticFragments.length > 0
+                    ? automaticFragments
+                    : generateDefaultZoomFragments(uploadedData.duration)
+            );
 
             setCurrentTime(0);
             setIsPlaying(false);
             setTimeout(() => clearHistory(), 200);
         }
-    }, [uploadVideo, clearHistory, showNewVideosBadge]);
+    }, [uploadVideo, clearHistory, showNewVideosBadge, setActiveTool]);
 
     const handleVideoUploadToLibrary = useCallback(async (file: File) => {
         try {
@@ -1543,9 +1739,8 @@ export default function Editor() {
         return () => {
             if (newVideosBadgeTimeoutRef.current) clearTimeout(newVideosBadgeTimeoutRef.current);
         };
-    }, []);
+    }, [setActiveTool]);
 
-    const [globalSpeed, setGlobalSpeed] = useState<number>(1);
     const globalSpeedRef = useRef<number>(1);
     useEffect(() => { globalSpeedRef.current = globalSpeed; }, [globalSpeed]);
 
@@ -1591,6 +1786,8 @@ export default function Editor() {
                 thumbnailUrl: libraryVideo.thumbnailUrl,
                 width: clipWidth || undefined,
                 height: clipHeight || undefined,
+                cursorSamples: libraryVideo.cursorSamples,
+                keystrokes: libraryVideo.keystrokes,
             };
             const updatedClips = [...prevClips, newClip];
 
@@ -1632,6 +1829,48 @@ export default function Editor() {
         });
     }, [clearHistory, showNewVideosBadge]);
 
+    // A Remotion title is rendered locally to MP4, then joins the video track as a
+    // normal clip — so trimming, reordering and export need no special casing.
+    const handleAddTitleClip = useCallback(async (file: File) => {
+        const video = await addVideoToLibrary(file);
+        const count = await getLibraryVideoCount();
+        showNewVideosBadge(count);
+        setVideosLibraryRefresh(prev => prev + 1);
+        await handleAddVideoToTrack(video.id, video.blob, video.duration);
+    }, [handleAddVideoToTrack, showNewVideosBadge]);
+
+    // A Remotion overlay (e.g. a lower third) is rendered to a transparent PNG and
+    // added as an image canvas element, so it composites over the video in both the
+    // preview and the export, and inherits drag/resize/z-order for free.
+    const handleAddTitleOverlay = useCallback(async (
+        dataUrl: string,
+        durationSeconds: number,
+        compositionId: string,
+    ) => {
+        // Seed with VIDEO_Z_INDEX: anything below it renders BEHIND the video.
+        const maxZ = canvasElements.reduce((highest, el) => Math.max(highest, el.zIndex), VIDEO_Z_INDEX);
+        // Place it at the playhead, clamped so it always fits inside the timeline.
+        const total = videoDuration || durationSeconds;
+        const start = Math.max(0, Math.min(currentTime, Math.max(0, total - durationSeconds)));
+        addCanvasElement({
+            id: `remotion-overlay-${Date.now()}`,
+            type: "videoOverlay",
+            src: dataUrl,
+            compositionId,
+            startTime: start,
+            endTime: start + durationSeconds,
+            // Full-frame composition: centred at 100% so the plate lands where designed.
+            x: 50,
+            y: 50,
+            width: 100,
+            height: 100,
+            rotation: 0,
+            opacity: 1,
+            zIndex: maxZ + 1,
+            visible: true,
+        });
+    }, [addCanvasElement, canvasElements, currentTime, videoDuration]);
+
     const activeClipForDims = useMemo(
         () => (videoClips.length > 0 ? getClipAtTime(videoClips, currentTime) : null),
         [videoClips, currentTime]
@@ -1657,7 +1896,7 @@ export default function Editor() {
             setSelectedElementId(null);
             setActiveTool("video");
         }
-    }, []);
+    }, [setActiveTool]);
 
     const handleUpdateVideoClip = useCallback((clipId: string, updates: Partial<VideoTrackClip>) => {
         setVideoClips(prev => {
@@ -1740,10 +1979,108 @@ export default function Editor() {
         setSelectedAudioTrackId(null);
         setSelectedElementId(null);
         setActiveTool("video");
-    }, [currentTime]);
+    }, [currentTime, setActiveTool]);
 
     const activeClipForSplit = getClipAtTime(videoClipsRef.current, currentTime);
     const canSplitClip = !!activeClipForSplit && splitClipAtTime(activeClipForSplit, currentTime) !== null;
+
+    const smartTrimCandidate = useMemo(() => {
+        const selected = selectedVideoClipId
+            ? videoClips.find((clip) => clip.id === selectedVideoClipId)
+            : null;
+        return selected ?? getClipAtTime(videoClips, currentTime) ?? videoClips[0] ?? null;
+    }, [currentTime, selectedVideoClipId, videoClips]);
+
+    const canSmartTrim = !!smartTrimCandidate &&
+        (clipAudioStateRef.current.get(smartTrimCandidate.libraryVideoId) ?? videoHasAudioTrack);
+
+    const handleOpenSmartTrim = useCallback(async () => {
+        const clips = videoClipsRef.current;
+        const selected = selectedVideoClipId
+            ? clips.find((clip) => clip.id === selectedVideoClipId)
+            : null;
+        const clip = selected ?? getClipAtTime(clips, currentTime) ?? clips[0] ?? null;
+        if (!clip) return;
+
+        let blob = videoBlobsRef.current.get(clip.libraryVideoId) ?? null;
+        const libraryVideo = await getLibraryVideo(clip.libraryVideoId);
+        blob ??= libraryVideo?.blob ?? null;
+        const hasAudio = libraryVideo?.originalHasAudio ??
+            clipAudioStateRef.current.get(clip.libraryVideoId) ??
+            videoHasAudioTrack;
+        if (!blob || !hasAudio) return;
+
+        videoBlobsRef.current.set(clip.libraryVideoId, blob);
+        videoRef.current?.pause();
+        setIsPlaying(false);
+        syncAudioPlayback(currentTime, false);
+        setSmartTrimTarget({ clip, blob });
+    }, [currentTime, selectedVideoClipId, syncAudioPlayback, videoHasAudioTrack]);
+
+    const handleApplySmartTrim = useCallback((keeps: TimeRange[], sourceCuts: TimeRange[]) => {
+        const target = smartTrimTarget?.clip;
+        if (!target || keeps.length === 0 || sourceCuts.length === 0) return;
+
+        const originalDuration = target.trimEnd - target.trimStart;
+        const replacements = buildSmartTrimClips(target, keeps, () => crypto.randomUUID());
+        const replacementDuration = replacements.reduce(
+            (total, clip) => total + clip.trimEnd - clip.trimStart,
+            0
+        );
+        const removedDuration = originalDuration - replacementDuration;
+        if (removedDuration <= 0 || replacements.length === 0) return;
+
+        const targetEnd = target.startTime + originalDuration;
+        const timelineCuts = sourceCuts.map((cut) => ({
+            start: target.startTime + (cut.start - target.trimStart),
+            end: target.startTime + (cut.end - target.trimStart),
+        }));
+        const updatedClips = videoClipsRef.current
+            .flatMap((clip) => {
+                if (clip.id === target.id) return replacements;
+                if (clip.startTime >= targetEnd) {
+                    return [{ ...clip, startTime: clip.startTime - removedDuration }];
+                }
+                return [clip];
+            })
+            .sort((a, b) => a.startTime - b.startTime);
+
+        setVideoClips(updatedClips);
+        const newDuration = calculateTotalDuration(updatedClips);
+        setVideoDuration(newDuration);
+        setTrimRange({ start: 0, end: newDuration });
+        const remappedZoomFragments = zoomFragmentsRef.current.flatMap((fragment) => {
+            const startTime = mapBoundaryThroughCuts(fragment.startTime, timelineCuts);
+            const endTime = mapBoundaryThroughCuts(fragment.endTime, timelineCuts);
+            if (endTime - startTime < 0.2) return [];
+            return [{ ...fragment, startTime, endTime }];
+        });
+        setZoomFragments(remappedZoomFragments);
+        if (selectedZoomFragmentId && !remappedZoomFragments.some((fragment) => fragment.id === selectedZoomFragmentId)) {
+            setSelectedZoomFragmentId(null);
+        }
+        setCaptionCues((current) => current.flatMap((cue) => {
+            const startTime = mapBoundaryThroughCuts(cue.startTime, timelineCuts);
+            const endTime = mapBoundaryThroughCuts(cue.endTime, timelineCuts);
+            if (endTime - startTime < 0.08) return [];
+            return [{ ...cue, startTime, endTime }];
+        }));
+        setAudioTracks((current) => {
+            const remapped = buildSmartTrimAudioTracks(current, timelineCuts, () => crypto.randomUUID());
+            if (selectedAudioTrackId && !remapped.some((track) => track.id === selectedAudioTrackId)) {
+                setSelectedAudioTrackId(null);
+            }
+            return remapped;
+        });
+
+        const firstReplacement = replacements[0];
+        setSelectedVideoClipId(firstReplacement.id);
+        activeClipIdRef.current = firstReplacement.id;
+        activeClipDataRef.current = firstReplacement;
+        setCurrentTime(firstReplacement.startTime);
+        if (videoRef.current) videoRef.current.currentTime = firstReplacement.trimStart;
+        setSmartTrimTarget(null);
+    }, [selectedAudioTrackId, selectedZoomFragmentId, smartTrimTarget]);
 
     // Handler to remove video from track when deleted from library (cascade delete)
     const handleDeleteVideoFromLibrary = useCallback((libraryVideoId: string) => {
@@ -1915,8 +2252,14 @@ export default function Editor() {
                         }
                         setVideoDuration(videoToLoad.duration);
                         setTrimRange({ start: 0, end: videoToLoad.duration });
-                        const defaultFragments = generateDefaultZoomFragments(videoToLoad.duration);
-                        setZoomFragments(defaultFragments);
+                        const automaticFragments = 'interactions' in videoToLoad && Array.isArray(videoToLoad.interactions)
+                            ? generateAutomaticZoomFragments(videoToLoad.interactions, videoToLoad.duration)
+                            : [];
+                        setZoomFragments(
+                            automaticFragments.length > 0
+                                ? automaticFragments
+                                : generateDefaultZoomFragments(videoToLoad.duration)
+                        );
 
                         if ('aspectRatio' in videoToLoad) {
                             setAspectRatio(videoToLoad.aspectRatio || "auto");
@@ -1928,9 +2271,17 @@ export default function Editor() {
                         if (videoBlob && videoBlob.size > 0) {
                             setVideoBlob(videoBlob);
 
+                            const recordedMimeType = 'mimeType' in videoToLoad
+                                ? videoToLoad.mimeType
+                                : videoBlob.type;
+                            const recordedExtension = recordedMimeType?.includes("mp4")
+                                ? "mp4"
+                                : recordedMimeType?.includes("quicktime")
+                                    ? "mov"
+                                    : "webm";
                             const fileName = 'fileName' in videoToLoad
                                 ? (videoToLoad.fileName as string)
-                                : `Recording-${videoToLoad.videoId}.webm`;
+                                : `Recording-${videoToLoad.videoId}.${recordedExtension}`;
                             const width = 'width' in videoToLoad ? (videoToLoad.width as number) : 1920;
                             const height = 'height' in videoToLoad ? (videoToLoad.height as number) : 1080;
 
@@ -1944,6 +2295,12 @@ export default function Editor() {
                                         duration: videoToLoad.duration,
                                         width,
                                         height,
+                                        cursorSamples: 'cursorSamples' in videoToLoad && Array.isArray(videoToLoad.cursorSamples)
+                                            ? videoToLoad.cursorSamples as import("@/types/cursor.types").CursorSample[]
+                                            : [],
+                                        keystrokes: 'keystrokes' in videoToLoad && Array.isArray(videoToLoad.keystrokes)
+                                            ? videoToLoad.keystrokes as import("@/types/keystroke.types").KeystrokeEvent[]
+                                            : [],
                                     });
                                 }
 
@@ -1966,6 +2323,8 @@ export default function Editor() {
                                     hasCamera: 'cameraUrl' in videoToLoad && !!videoToLoad.cameraUrl,
                                     width,
                                     height,
+                                    cursorSamples: libraryVideo.cursorSamples,
+                                    keystrokes: libraryVideo.keystrokes,
                                 };
 
                                 activeClipIdRef.current = newClip.id;
@@ -1978,11 +2337,6 @@ export default function Editor() {
                             }
                         }
 
-                        if ('isRecordedVideo' in videoToLoad && videoToLoad.isRecordedVideo) {
-                            setIsRecordedVideo(true);
-                        } else {
-                            setIsRecordedVideo(false);
-                        }
 
                         if ('cameraUrl' in videoToLoad && videoToLoad.cameraUrl) {
                             setCameraUrl(videoToLoad.cameraUrl);
@@ -2240,9 +2594,7 @@ export default function Editor() {
 
                             if (nextClip) {
                                 const nextUrl = videoUrlsRef.current.get(nextClip.libraryVideoId);
-                                const nextBlob = videoBlobsRef.current.get(nextClip.libraryVideoId);
-
-                                if (nextUrl && videoRef.current) {
+                            if (nextUrl && videoRef.current) {
                                     const nextClipSnapshot = { ...nextClip };
 
                                     activeClipIdRef.current = nextClipSnapshot.id;
@@ -2336,7 +2688,7 @@ export default function Editor() {
                 animationFrameRef.current = requestAnimationFrame(updateTimeSmoothRef.current);
             }
         };
-    }, [isPlaying, isDraggingPlayhead, trimRange.end, syncAudioPlayback]);
+    }, [isPlaying, isDraggingPlayhead, trimRange.end, syncAudioPlayback, setCurrentTimeThrottled]);
 
     // Start/stop animation frame loop based on playing state
     useEffect(() => {
@@ -2655,7 +3007,7 @@ export default function Editor() {
 
     const handleActivateZoomTool = useCallback(() => {
         setActiveTool("zoom");
-    }, []);
+    }, [setActiveTool]);
 
     // Default duration for new zoom fragments
     const DEFAULT_ZOOM_FRAGMENT_DURATION = 2;
@@ -2673,7 +3025,7 @@ export default function Editor() {
         setZoomFragments(prev => [...prev, newFragment].sort((a, b) => a.startTime - b.startTime));
         setSelectedZoomFragmentId(newFragment.id);
         setActiveTool("zoom");
-    }, [videoDuration]);
+    }, [videoDuration, setActiveTool]);
 
     const handleAddZoomFragmentAtRange = useCallback((startTime: number, endTime: number) => {
         if (!canAddFragmentAt(startTime, endTime, zoomFragmentsRef.current)) return;
@@ -2682,7 +3034,7 @@ export default function Editor() {
         setZoomFragments(prev => [...prev, newFragment].sort((a, b) => a.startTime - b.startTime));
         setSelectedZoomFragmentId(newFragment.id);
         setActiveTool("zoom");
-    }, []);
+    }, [setActiveTool]);
 
     const handleUpdateZoomFragment = useCallback((fragmentId: string, updates: Partial<ZoomFragment>) => {
         setZoomFragments(prev => prev.map(f =>
@@ -2888,20 +3240,27 @@ export default function Editor() {
             imageExportProgress={imageExportProgress}
             canvasWidth={customAspectRatio?.width || 1920}
             canvasHeight={customAspectRatio?.height || 1080}
+            onPresetCreate={handlePresetCreate}
+            onPresetApply={handlePresetApply}
+            canPublishShare={Boolean(videoBlob && videoDuration > 0)}
+            onPublishShare={handlePublishShare}
         />
     ), [
         handleExport, exportProgress, selectedWallpaper, handleUndo, handleRedo,
         canUndo, canRedo, editorMode, handleImageExport, imageExportProgress,
-        customAspectRatio?.width, customAspectRatio?.height,
+        customAspectRatio?.width, customAspectRatio?.height, handlePresetCreate, handlePresetApply,
+        videoBlob, videoDuration, handlePublishShare,
     ]);
 
     // Only show camera if the active clip has camera support
     const activeClip = findActiveClipAtTime(currentTime);
     const shouldShowCamera = activeClip?.hasCamera === true;
     const effectiveCameraUrl = shouldShowCamera ? cameraUrl : null;
+    const cursorTrackAvailable = videoClips.some((clip) => (clip.cursorSamples?.length ?? 0) > 0);
+    const keystrokeTrackAvailable = videoClips.some((clip) => (clip.keystrokes?.length ?? 0) > 0);
 
     return (
-        <div className="flex flex-col h-screen w-full bg-[#0E0E12] text-white/70 font-sans overflow-hidden select-none">
+        <div className="recorder-shell flex flex-col h-screen w-full bg-[#eef1f5] text-slate-700 font-sans overflow-hidden select-none">
             <div className="flex flex-1 overflow-hidden">
                 <div className="hidden lg:flex">
                     <ToolsSidebar
@@ -2909,6 +3268,7 @@ export default function Editor() {
                         onToolChange={setActiveTool}
                         onVideoUpload={handleVideoUpload}
                         isUploading={isUploading}
+                        isCursorEnabled={cursorTrackAvailable || keystrokeTrackAvailable}
                         selectedZoomFragmentId={selectedZoomFragmentId}
                         selectedAudioTrackId={selectedAudioTrackId}
                         selectedVideoClipId={selectedVideoClipId}
@@ -2932,7 +3292,7 @@ export default function Editor() {
                                 transition={{ duration: 0.3, ease: "easeInOut" }}
                             >
                                 <Suspense fallback={
-                                    <div className="w-[320px] h-screen bg-[#141417] border-r border-white/10 flex items-center justify-center">
+                                    <div className="w-[320px] h-screen bg-white/90 border-r border-black/[0.07] flex items-center justify-center">
                                         <LoadingSpinner message="Cargando panel..." />
                                     </div>
                                 }>
@@ -2995,10 +3355,16 @@ export default function Editor() {
                                         onDeleteAudioTrack={handleDeleteAudioTrack}
                                         onToggleMuteOriginalAudio={handleToggleMuteOriginalAudio}
                                         onMasterVolumeChange={handleMasterVolumeChange}
+                                        audioEnhancement={audioEnhancement}
+                                        onAudioEnhancementChange={handleAudioEnhancementChange}
                                         videoDuration={videoDuration}
                                         onAddVideoToTrack={handleAddVideoToTrack}
                                         onRemoveVideoFromTrack={handleRemoveVideoFromTrack}
                                         onVideoUploadToLibrary={handleVideoUploadToLibrary}
+                                        onAddTitleClip={handleAddTitleClip}
+                                        onAddTitleOverlay={handleAddTitleOverlay}
+                                        titleExportWidth={videoDimensions?.width}
+                                        titleExportHeight={videoDimensions?.height}
                                         onVideoDeleteFromTrack={handleDeleteVideoFromLibrary}
                                         videosInTrackIds={videosInTrackIds}
                                         videosLibraryRefresh={videosLibraryRefresh}
@@ -3006,6 +3372,20 @@ export default function Editor() {
                                         cameraUrl={cameraUrl}
                                         cameraConfig={cameraConfig}
                                         onCameraConfigChange={handleCameraConfigChange}
+                                        cursorTrackAvailable={cursorTrackAvailable}
+                                        cursorConfig={cursorConfig}
+                                        onCursorConfigChange={handleCursorConfigChange}
+                                        keystrokeTrackAvailable={keystrokeTrackAvailable}
+                                        keystrokeConfig={keystrokeConfig}
+                                        onKeystrokeConfigChange={handleKeystrokeConfigChange}
+                                        captionCues={captionCues}
+                                        captionConfig={captionConfig}
+                                        onCaptionImport={handleCaptionImport}
+                                        onCaptionTranscribe={handleCaptionTranscribe}
+                                        onCaptionAdd={handleCaptionAdd}
+                                        onCaptionUpdate={handleCaptionUpdate}
+                                        onCaptionDelete={handleCaptionDelete}
+                                        onCaptionConfigChange={handleCaptionConfigChange}
                                         imageProjects={imageProjects}
                                         currentImageProjectId={currentProject?.id || null}
                                         isLoadingProjects={isLoadingProjects}
@@ -3028,7 +3408,7 @@ export default function Editor() {
 
                 <div
                     ref={editorAreaRef}
-                    className="flex-1 bg-[#09090B] flex flex-col relative overflow-hidden min-w-0"
+                    className="flex-1 bg-[#eef1f5] flex flex-col relative overflow-hidden min-w-0"
                 >
                     <AnimatePresence>
                         {!isControlPanelOpen && (
@@ -3041,9 +3421,9 @@ export default function Editor() {
                                     whileHover={{ scale: 1.1 }}
                                     whileTap={{ scale: 0.9 }}
                                     onClick={() => setIsControlPanelOpen(true)}
-                                    className="absolute top-2 left-4 z-50 p-2 flex items-center gap-2 squircle-element bg-[#18181b] border border-white/10 text-white hover:bg-[#252529] transition-all duration-200 shadow-lg"
+                                    className="absolute top-2 left-4 z-50 p-2 flex items-center gap-2 rounded-xl bg-white/90 border border-black/[0.08] text-slate-600 hover:text-slate-950 hover:bg-white transition-all duration-150 shadow-lg backdrop-blur-xl"
                                 >
-                                    <Link href="/" className="block sm:hidden"><Image src="/svg/logo-openvid.svg" alt="Logo" width={24} height={24} className="hover:opacity-80 transition-opacity" /></Link>
+                                    <Link href="/" className="block sm:hidden"><RecorderBrand compact /></Link>
                                     <Icon icon="lucide:sidebar-open" width="20" className="hidden sm:block"
                                     />
                                 </motion.button>
@@ -3113,6 +3493,11 @@ export default function Editor() {
                         onPaddingChange={setPadding}
                         imageZoomScale={imageZoomScale}
                         onImageZoomScaleChange={setImageZoomScale}
+                        videoClips={videoClips}
+                        cursorConfig={cursorConfig}
+                        keystrokeConfig={keystrokeConfig}
+                        captionCues={captionCues}
+                        captionConfig={captionConfig}
                     />
 
                     {/* Video mode: Show player controls and timeline */}
@@ -3139,6 +3524,8 @@ export default function Editor() {
                                 videoPreviewImageUrl={getThumbnailForTime(currentDisplayTime)?.dataUrl ?? null}
                                 onSplitClip={handleSplitVideoClip}
                                 canSplitClip={canSplitClip}
+                                onOpenSmartTrim={handleOpenSmartTrim}
+                                canSmartTrim={canSmartTrim}
                             />
 
                             <Suspense fallback={<TimelineSkeleton />}>
@@ -3169,6 +3556,8 @@ export default function Editor() {
                                     selectedAudioTrackId={selectedAudioTrackId}
                                     onSelectAudioTrack={handleSelectAudioTrack}
                                     onUpdateAudioTrack={handleUpdateAudioTrack}
+                                    captionCues={captionCues}
+                                    onActivateCaptions={() => setActiveTool("captions")}
                                     globalSpeed={globalSpeed}
                                     isPlaying={isPlaying}
                                     onZoomChange={handleZoomChange}
@@ -3267,7 +3656,23 @@ export default function Editor() {
                 onDeleteAudioTrack={handleDeleteAudioTrack}
                 onToggleMuteOriginalAudio={handleToggleMuteOriginalAudio}
                 onMasterVolumeChange={handleMasterVolumeChange}
+                audioEnhancement={audioEnhancement}
+                onAudioEnhancementChange={handleAudioEnhancementChange}
                 videoDuration={videoDuration}
+                cursorTrackAvailable={cursorTrackAvailable}
+                cursorConfig={cursorConfig}
+                onCursorConfigChange={handleCursorConfigChange}
+                keystrokeTrackAvailable={keystrokeTrackAvailable}
+                keystrokeConfig={keystrokeConfig}
+                onKeystrokeConfigChange={handleKeystrokeConfigChange}
+                captionCues={captionCues}
+                captionConfig={captionConfig}
+                onCaptionImport={handleCaptionImport}
+                onCaptionTranscribe={handleCaptionTranscribe}
+                onCaptionAdd={handleCaptionAdd}
+                onCaptionUpdate={handleCaptionUpdate}
+                onCaptionDelete={handleCaptionDelete}
+                onCaptionConfigChange={handleCaptionConfigChange}
                 wallpaperShowAll={wallpaperShowAll}
                 onWallpaperShowAllChange={setWallpaperShowAll}
             />
@@ -3298,6 +3703,17 @@ export default function Editor() {
                     />
                 )}
             </Suspense>
+
+            <SmartTrimDialog
+                key={smartTrimTarget?.clip.id ?? "smart-trim-closed"}
+                open={smartTrimTarget !== null}
+                blob={smartTrimTarget?.blob ?? null}
+                clipName={smartTrimTarget?.clip.name ?? ""}
+                sourceStart={smartTrimTarget?.clip.trimStart ?? 0}
+                sourceEnd={smartTrimTarget?.clip.trimEnd ?? 0}
+                onClose={() => setSmartTrimTarget(null)}
+                onApply={handleApplySmartTrim}
+            />
 
             {autoTrimModalOpen && pendingAudioUpload && (
                 <AudioTrimModal

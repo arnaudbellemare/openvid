@@ -3,15 +3,8 @@ import { getMessages, setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { locales, type Locale } from '@/i18n';
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Inter, Roboto, Poppins, Montserrat, DM_Sans } from "next/font/google";
 import type { Metadata, Viewport } from 'next';
 import "../globals.css";
-
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const roboto = Roboto({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-roboto", display: "swap" });
-const poppins = Poppins({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-poppins", display: "swap" });
-const montserrat = Montserrat({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-montserrat", display: "swap" });
-const dmSans = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-dm-sans", display: "swap" });
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -31,7 +24,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const baseUrl = 'https://openvid.dev';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
   
   const languages: Record<string, string> = {};
   locales.forEach((loc) => {
@@ -47,25 +40,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const currentOgLocale = ogLocaleMap[locale] || 'en_US';
   const alternateLocales = locales.filter(l => l !== locale).map(l => ogLocaleMap[l]);
+  const localized = {
+    en: { title: "Recorder | Screen recording, refined", description: "Free, privacy-first browser video editor for polished product demos, cinematic zooms, device mockups, and 4K export.", keywords: ["screen recorder", "browser video editor", "product demo creator"], alt: "Recorder screen-recording and video-editing interface" },
+    es: { title: "Recorder | Grabación de pantalla perfeccionada", description: "Editor de vídeo gratuito y privado en el navegador para crear demos, zooms cinematográficos, mockups y exportaciones 4K.", keywords: ["grabador de pantalla", "editor de vídeo online", "creador de demos"], alt: "Interfaz de grabación y edición de vídeo de Recorder" },
+    ru: { title: "Recorder | Продвинутая запись экрана", description: "Бесплатный конфиденциальный видеоредактор в браузере для демо, плавного зума, мокапов устройств и экспорта в 4K.", keywords: ["запись экрана", "видеоредактор в браузере", "создание демо"], alt: "Интерфейс записи экрана и видеомонтажа Recorder" },
+    ko: { title: "Recorder | 더 정교한 화면 녹화", description: "제품 데모, 시네마틱 줌, 기기 목업, 4K 내보내기를 위한 무료 개인정보 보호 중심 브라우저 동영상 편집기입니다.", keywords: ["화면 녹화", "브라우저 동영상 편집기", "제품 데모 제작"], alt: "Recorder 화면 녹화 및 동영상 편집 인터페이스" },
+  }[locale as Locale] ?? { title: "Recorder", description: "Privacy-first browser video editor.", keywords: ["video editor"], alt: "Recorder video editor" };
 
   return {
     metadataBase: new URL(baseUrl),
     title: {
-      default: "OpenVid | Create Cinematic Product Demos in Your Browser",
-      template: "%s | OpenVid",
+      default: localized.title,
+      template: "%s | Recorder",
     },
-    description: "Free, privacy-first, browser-based video editor. Turn standard screen recordings into professional product demos with 3D device mockups, cinematic zooms, and 4K export.",
-    applicationName: "OpenVid",
+    description: localized.description,
+    applicationName: "Recorder",
     generator: "Next.js",
     category: "design tool",
-    keywords: [
-      "openvid", "product demo creator", "browser video editor", "screen recorder", 
-      "3D device mockups", "cinematic video zooms", "local video rendering", 
-      "privacy-first video tool", "ffmpeg.wasm editor", "SaaS marketing video", "Cristian Olivera"
-    ],
+    keywords: ["Recorder", ...localized.keywords],
     authors: [{ name: "Cristian Olivera", url: "https://github.com/CristianOlivera1" }],
     creator: "Cristian Olivera",
-    publisher: "OpenVid",
+    publisher: "Recorder",
     robots: {
       index: true,
       follow: true,
@@ -84,14 +79,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       apple: "/images/metadata/apple.svg",
     },
     appleWebApp: {
-      title: "OpenVid",
+      title: "Recorder",
       statusBarStyle: "black-translucent",
       capable: true,
     },
     twitter: {
       card: "summary_large_image",
       creator: "@cristianolivera",
-      site: "@openviddev",
     },
     other: {
       "msapplication-TileColor": "#000000",
@@ -103,14 +97,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
     openGraph: {
       type: "website",
-      siteName: "OpenVid",
+      siteName: "Recorder",
       images: [
         {
-          url: "/images/metadata/preview-openvid.jpg",
-          width: 1200,
-          height: 630,
-          alt: "OpenVid - 3D Mockups and Cinematic Demo Creator",
-          type: "image/jpeg",
+          url: "/images/pages/demo-hero-poster2.webp",
+          width: 1500,
+          height: 844,
+          alt: localized.alt,
+          type: "image/webp",
         },
       ],
       locale: currentOgLocale,
@@ -142,13 +136,7 @@ export default async function LocaleLayout({
 
   return (
     <html lang={locale}>
-      <body
-        className={`
-          ${inter.variable} ${roboto.variable} ${poppins.variable} 
-          ${montserrat.variable} ${dmSans.variable} ${inter.className} 
-          antialiased dark
-        `}
-      >
+      <body className="font-sans antialiased">
         <NextIntlClientProvider key={locale} messages={messages} locale={locale}>
           <TooltipProvider delayDuration={200}>
             {children}

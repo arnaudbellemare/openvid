@@ -11,10 +11,12 @@ const VALID_TOOLS: ReadonlySet<Tool> = new Set<Tool>([
     "zoom",
     "mockup",
     "cursor",
+    "captions",
     "video",
     "camera",
     "history",
     "motion",
+    "titles",
 ]);
 
 function parseTool(value: string | null): Tool {

@@ -6,7 +6,6 @@ import { SliderControl } from "../../../../components/ui/SliderControl";
 import { TabButton } from "../../../../components/ui/TabButton";
 import type { ControlPanelProps } from "@/types/control-panel.types";
 import Link from "next/link";
-import Image from "next/image";
 import { lazy, Suspense } from "react";
 import { useTranslations } from "next-intl";
 
@@ -26,10 +25,16 @@ import {
 import { ElementsMenu } from "./ElementsMenu";
 import { TooltipAction } from "@/components/ui/tooltip-action";
 import { CameraMenu } from "./CameraMenu";
+import { CursorMenu } from "./CursorMenu";
+import { CaptionsMenu } from "./CaptionsMenu";
+import { RecorderBrand } from "@/components/ui/RecorderBrand";
+import { DEFAULT_AUDIO_ENHANCEMENT_CONFIG } from "@/types/audio.types";
 
 const ImageRecentBackgroundGrid = lazy(() => import("../ImageRecentBackgroundGrid").then(mod => ({ default: mod.ImageRecentBackgroundGrid })));
 const BackgroundColorEditor = lazy(() => import("../BackgroundColorEditor").then(mod => ({ default: mod.BackgroundColorEditor })));
 const ZoomFragmentEditor = lazy(() => import("./ZoomFragmentEditor").then(mod => ({ default: mod.ZoomFragmentEditor })));
+// Remotion pulls in the Player runtime; keep it out of the initial editor bundle.
+const TitlesMenu = lazy(() => import("./TitlesMenu").then(mod => ({ default: mod.TitlesMenu })));
 const ZoomGlobalConfig = lazy(() => import("./ZoomGlobalConfig").then(mod => ({ default: mod.ZoomGlobalConfig })));
 const OptionsGrid = lazy(() => import("../WalpaperSections").then(mod => ({ default: mod.OptionsGrid })));
 const WallpaperCatalogGrid = lazy(() => import("../WalpaperSections").then(mod => ({ default: mod.WallpaperCatalogGrid })));
@@ -103,8 +108,27 @@ export function ControlPanel({
     onAudioUpload,
     onUpdateAudioTrack,
     onDeleteAudioTrack,
+    audioEnhancement,
+    onAudioEnhancementChange,
     videoDuration = 0,
-    isRecordedVideo = false,
+    cursorTrackAvailable = false,
+    cursorConfig,
+    onCursorConfigChange,
+    keystrokeTrackAvailable = false,
+    keystrokeConfig,
+    onKeystrokeConfigChange,
+    captionCues = [],
+    captionConfig,
+    onCaptionImport,
+    onCaptionTranscribe,
+    onCaptionAdd,
+    onCaptionUpdate,
+    onCaptionDelete,
+    onCaptionConfigChange,
+    onAddTitleClip,
+    onAddTitleOverlay,
+    titleExportWidth,
+    titleExportHeight,
     // Videos library props
     onAddVideoToTrack,
     onRemoveVideoFromTrack,
@@ -123,7 +147,6 @@ export function ControlPanel({
     currentImageProjectId = null,
     isLoadingProjects = false,
     onSelectImageProject,
-    onAddImageToCanvas,
     onDeleteImageProject,
     onUploadImageToHistory,
     mediaType = "video",
@@ -134,22 +157,21 @@ export function ControlPanel({
     const t = useTranslations("controlPanel");
 
     return (
-        <div className="relative w-full sm:w-[320px] h-screen bg-[#141417] border-r border-white/10 flex flex-col shrink-0" role="complementary" aria-label="Control panel">
-            <header className="flex items-center justify-between h-13 p-2 border-b border-white/10 shrink-0" role="banner">
+        <div className="recorder-inspector relative w-full sm:w-[320px] h-screen bg-white/82 backdrop-blur-2xl border-r border-black/[0.07] text-slate-800 flex flex-col shrink-0" role="complementary" aria-label="Control panel">
+            <header className="flex items-center justify-between h-13 p-2 border-b border-black/[0.06] shrink-0" role="banner">
                 <Link
                     href="/"
                     onClick={() => { window.location.href = "/"; }}
-                    className="flex items-center gap-2 group pl-2"
-                    aria-label="OpenVid home"
+                    className="group pl-2"
+                    aria-label="Recorder home"
                 >
-                    <Image src="/svg/logo-openvid.svg" alt="" width={30} height={30} />
-                    <Image src="/svg/openvid.svg" alt="OpenVid" width={70} height={50} />
+                    <RecorderBrand />
                 </Link>
 
                 <TooltipAction label={t("header.close")} side="right">
                     <motion.button
                         onClick={onTogglePanel}
-                        className="p-2 rounded-lg text-white/70 hover:text-white hover:bg-white/5 transition-all duration-200"
+                        className="p-2 rounded-lg text-slate-500 hover:text-slate-950 hover:bg-black/[0.045] transition-all duration-150"
                         whileHover={{ scale: 1.1 }}
                         whileTap={{ scale: 0.9 }}
                         aria-label={t("header.close")}
@@ -324,6 +346,20 @@ export function ControlPanel({
                     </Suspense>
                 )}
 
+                {activeTool === "titles" && onAddTitleClip && (
+                    <Suspense fallback={<VideosMenuSkeleton />}>
+                        <TitlesMenu
+                            onAddTitleClip={onAddTitleClip}
+                            onAddTitleOverlay={onAddTitleOverlay}
+                            selectedElement={selectedCanvasElement}
+                            onUpdateElement={onUpdateCanvasElement}
+                            videoDuration={videoDuration}
+                            exportWidth={titleExportWidth}
+                            exportHeight={titleExportHeight}
+                        />
+                    </Suspense>
+                )}
+
                 {activeTool === "elements" && (
                     <Suspense fallback={<ElementsMenuSkeleton />}>
                         <ElementsMenu
@@ -347,6 +383,8 @@ export function ControlPanel({
                             onAudioUpload={onAudioUpload || (() => { })}
                             onUpdateAudioTrack={onUpdateAudioTrack || (() => { })}
                             onDeleteAudioTrack={onDeleteAudioTrack || (() => { })}
+                            enhancement={audioEnhancement || DEFAULT_AUDIO_ENHANCEMENT_CONFIG}
+                            onEnhancementChange={onAudioEnhancementChange || (() => { })}
                         />
                     </Suspense>
                 )}
@@ -379,6 +417,32 @@ export function ControlPanel({
                     </>
                 )}
 
+                {activeTool === "cursor" && cursorConfig && keystrokeConfig && (
+                    <CursorMenu
+                        cursorAvailable={cursorTrackAvailable}
+                        config={cursorConfig}
+                        onChange={onCursorConfigChange || (() => { })}
+                        keystrokeAvailable={keystrokeTrackAvailable}
+                        keystrokeConfig={keystrokeConfig}
+                        onKeystrokeChange={onKeystrokeConfigChange || (() => { })}
+                    />
+                )}
+
+                {activeTool === "captions" && captionConfig && (
+                    <CaptionsMenu
+                        cues={captionCues}
+                        config={captionConfig}
+                        currentTime={currentTime}
+                        duration={videoDuration}
+                        onImport={onCaptionImport || (async () => 0)}
+                        onTranscribe={onCaptionTranscribe || (async () => 0)}
+                        onAdd={onCaptionAdd || (() => { })}
+                        onUpdate={onCaptionUpdate || (() => { })}
+                        onDelete={onCaptionDelete || (() => { })}
+                        onConfigChange={onCaptionConfigChange || (() => { })}
+                    />
+                )}
+
                 {activeTool === "camera" && (
                     <CameraMenu
                         cameraUrl={cameraUrl}
@@ -394,7 +458,6 @@ export function ControlPanel({
                             currentProjectId={currentImageProjectId}
                             isLoading={isLoadingProjects}
                             onSelectProject={onSelectImageProject || (() => { })}
-                            onAddToCanvas={onAddImageToCanvas || (() => { })}
                             onDeleteProject={onDeleteImageProject || (() => { })}
                             onUploadToHistory={onUploadImageToHistory || (() => { })}
                         />

@@ -383,7 +383,7 @@ function ModelScene({
             root.rotation.z = initialRotationZ * (Math.PI / 180);
             invalidate();
         }
-    }, [initialRotationZ, invalidate]);
+    }, [initialRotationZ, invalidate, rootRef]);
 
     useEffect(() => {
         const composer = new EffectComposer(gl);
@@ -415,14 +415,14 @@ function ModelScene({
             composerRef.current = null;
             outlinePassRef.current = null;
         };
-    }, [gl, scene, camera]);
+    }, [gl, scene, camera, invalidate, size.height, size.width]);
 
     useEffect(() => {
         composerRef.current?.setSize(size.width, size.height);
         composerRef.current?.setPixelRatio(gl.getPixelRatio());
         outlinePassRef.current?.resolution.set(size.width, size.height);
         invalidate();
-    }, [size, gl, invalidate]);
+    }, [size.height, size.width, gl, invalidate]);
 
     useEffect(() => {
         const outlinePass = outlinePassRef.current;
@@ -435,7 +435,7 @@ function ModelScene({
         outlinePass.hiddenEdgeColor.set(color);
 
         invalidate();
-    }, [isSelected, isHovered, invalidate]);
+    }, [isSelected, isHovered, invalidate, rootRef]);
 
     useFrame(() => {
         composerRef.current?.render();
@@ -613,7 +613,6 @@ export function IPhone17ProMax3DViewer({
     glow,
     environment,
     isSelected = false,
-    isHovered = false,
     onHoverChange,
     onSelectChange,
 }: Props) {

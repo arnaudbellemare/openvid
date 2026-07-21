@@ -1,3 +1,8 @@
+import type { CursorSample } from "@/types/cursor.types";
+import type { RecordingInteraction } from "@/types/interaction.types";
+import type { KeystrokeEvent } from "@/types/keystroke.types";
+import type { CameraConfig } from "@/types/camera.types";
+
 const DB_NAME = "openvid-uploaded-videos";
 const DB_VERSION = 1;
 const STORE_NAME = "videos";
@@ -13,6 +18,11 @@ export interface CachedUploadedVideo {
     height: number;
     aspectRatio: string;
     uploadedAt: number;
+    interactions?: RecordingInteraction[];
+    cursorSamples?: CursorSample[];
+    keystrokes?: KeystrokeEvent[];
+    cameraBlob?: Blob | null;
+    cameraConfig?: CameraConfig | null;
 }
 
 let dbInstance: IDBDatabase | null = null;
@@ -60,11 +70,11 @@ async function openDB(): Promise<IDBDatabase> {
     });
 }
 
-function calculateAspectRatio(width: number, height: number): string {
+export function calculateAspectRatio(width: number, height: number): string {
     if (!width || !height) return "auto";
     const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
     const divisor = gcd(width, height);
-    return `${width / divisor}/${height / divisor}`;
+    return `${width / divisor}:${height / divisor}`;
 }
 
 async function getVideoMetadata(file: File): Promise<{
@@ -98,7 +108,14 @@ async function getVideoMetadata(file: File): Promise<{
     });
 }
 
-export async function saveUploadedVideo(file: File): Promise<CachedUploadedVideo> {
+export async function saveUploadedVideo(
+    file: File,
+    interactions: RecordingInteraction[] = [],
+    cursorSamples: CursorSample[] = [],
+    keystrokes: KeystrokeEvent[] = [],
+    cameraBlob: Blob | null = null,
+    cameraConfig: CameraConfig | null = null
+): Promise<CachedUploadedVideo> {
     try {
         const db = await openDB();
         
@@ -114,6 +131,11 @@ export async function saveUploadedVideo(file: File): Promise<CachedUploadedVideo
             height: metadata.height,
             aspectRatio: metadata.aspectRatio,
             uploadedAt: Date.now(),
+            interactions,
+            cursorSamples,
+            keystrokes,
+            cameraBlob,
+            cameraConfig,
         };
 
         return new Promise((resolve, reject) => {
@@ -123,7 +145,9 @@ export async function saveUploadedVideo(file: File): Promise<CachedUploadedVideo
             const request = store.put(data);
 
             request.onerror = () => reject(request.error);
-            request.onsuccess = () => resolve(data);
+            transaction.oncomplete = () => resolve(data);
+            transaction.onerror = () => reject(transaction.error ?? request.error);
+            transaction.onabort = () => reject(transaction.error ?? new Error("Video cache transaction was aborted."));
         });
     } catch (error) {
         console.error("Failed to save uploaded video:", error);
@@ -162,7 +186,9 @@ export async function deleteUploadedVideo(): Promise<void> {
             const request = store.delete(SINGLE_VIDEO_KEY);
 
             request.onerror = () => reject(request.error);
-            request.onsuccess = () => resolve();
+            transaction.oncomplete = () => resolve();
+            transaction.onerror = () => reject(transaction.error ?? request.error);
+            transaction.onabort = () => reject(transaction.error ?? new Error("Video cache deletion was aborted."));
         });
     } catch (error) {
         console.warn("Failed to delete uploaded video:", error);

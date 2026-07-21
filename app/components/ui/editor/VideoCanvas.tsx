@@ -3,7 +3,7 @@
 import { useRef, useEffect, useImperativeHandle, useMemo, useState, useCallback, memo } from "react";
 import dynamic from "next/dynamic";
 import type { VideoCanvasHandle, VideoCanvasProps, VideoThumbnail } from "@/types";
-import type { ImageElement, SvgElement } from "@/types/canvas-elements.types";
+import type { ImageElement, SvgElement, VideoOverlayElement } from "@/types/canvas-elements.types";
 import { ASPECT_RATIO_DIMENSIONS } from "@/types";
 import { getWallpaperUrl } from "@/lib/wallpaper.utils";
 import { drawRoundedRect, drawRoundedRectBottomOnly, calculateScaledPadding, applyCanvasBackground, getAspectRatioStyle, getAspectRatioNumber, Corner, getCornerStyle, getNearestCorner, snapRotation, drawImageCover, getMockupOuterRadius, CORNER_SIGNS } from "@/lib/canvas.utils";
@@ -32,6 +32,19 @@ import { applyGradientMaskToRegion, GetMediaMaskStyles } from "@/lib/media-mask.
 import { MediaContent } from "@/components/ui/MediaContent";
 import { RotationGuideLine } from "@/components/ui/RotationGuideLine";
 import { drawCameraOverlayToCtx } from "@/lib/camera-overlay.utils";
+import { DEFAULT_CURSOR_CONFIG } from "@/types/cursor.types";
+import { getCursorFrameForTimeline, mapCursorToCrop } from "@/lib/cursor-track";
+import { drawCursorToCanvas } from "@/lib/cursor-renderer";
+import { CursorOverlay } from "./CursorOverlay";
+import { DEFAULT_KEYSTROKE_CONFIG } from "@/types/keystroke.types";
+import { getVisibleKeystrokesForTimeline } from "@/lib/keystroke-track";
+import { drawKeystrokesToCanvas } from "@/lib/keystroke-renderer";
+import { KeystrokeOverlay } from "./KeystrokeOverlay";
+import { getCameraAspectRatio } from "@/types/camera.types";
+import { DEFAULT_CAPTION_CONFIG } from "@/types/caption.types";
+import { getActiveCaptionCue } from "@/lib/captions";
+import { drawCaptionToCanvas } from "@/lib/caption-renderer";
+import { CaptionOverlay } from "./CaptionOverlay";
 
 export type { VideoCanvasHandle, VideoCanvasProps };
 
@@ -66,7 +79,6 @@ const IPadMini63DViewer = dynamic(
 );
 
 function VideoCanvasInner({
-    activeTool: _activeTool,
     mediaType = "video",
     imageUrl = null,
     imageRef,
@@ -125,8 +137,17 @@ function VideoCanvasInner({
     onPaddingChange,
     imageZoomScale = 1,
     onImageZoomScaleChange,
+    videoClips = [],
+    cursorConfig = DEFAULT_CURSOR_CONFIG,
+    keystrokeConfig = DEFAULT_KEYSTROKE_CONFIG,
+    captionCues = [],
+    captionConfig = DEFAULT_CAPTION_CONFIG,
 }: VideoCanvasProps & { ref?: React.Ref<VideoCanvasHandle> }) {
     const wallpaperUrl = getWallpaperUrl(selectedWallpaper);
+    const cameraAspect = cameraConfig ? getCameraAspectRatio(cameraConfig) : 1;
+    const cameraBasePercent = (cameraConfig?.size ?? 0) * 100;
+    const cameraWidthPercent = cameraAspect >= 1 ? cameraBasePercent * cameraAspect : cameraBasePercent;
+    const cameraHeightPercent = cameraAspect >= 1 ? cameraBasePercent : cameraBasePercent / cameraAspect;
 
     const hasMedia = mediaType === "video" ? !!videoUrl : !!imageUrl;
 
@@ -157,8 +178,6 @@ function VideoCanvasInner({
         setImagePhoneRotY(ry);
     }, [setImagePhoneRotX, setImagePhoneRotY]);
     // Ctrl+scroll zoom badge state for image phone overlay
-    const [imagePhoneZoomVisible, setImagePhoneZoomVisible] = useState(false);
-    const imagePhoneZoomTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const paddingWheelRafRef = useRef<number | null>(null);
     const pendingPaddingRef = useRef<number | null>(null);
     const zoomWheelRafRef = useRef<number | null>(null);
@@ -197,6 +216,21 @@ function VideoCanvasInner({
         if (!isScrubbing || !getThumbnailForTime) return null;
         return getThumbnailForTime(scrubTime);
     }, [isScrubbing, scrubTime, getThumbnailForTime]);
+
+    const previewCursorFrame = useMemo(
+        () => mapCursorToCrop(getCursorFrameForTimeline(videoClips, currentTime, cursorConfig) ?? {
+            x: 0, y: 0, visible: false, pressed: false, clickAge: null,
+        }, cropArea),
+        [videoClips, currentTime, cursorConfig, cropArea]
+    );
+    const previewKeystrokes = useMemo(
+        () => getVisibleKeystrokesForTimeline(videoClips, currentTime, keystrokeConfig),
+        [videoClips, currentTime, keystrokeConfig]
+    );
+    const previewCaption = useMemo(
+        () => getActiveCaptionCue(captionCues, currentTime),
+        [captionCues, currentTime]
+    );
 
     // Find active zoom fragment based on current time
     const activeZoomFragment = useMemo<ZoomFragment | null>(() => {
@@ -315,11 +349,12 @@ function VideoCanvasInner({
 
     // Preserve video state when mockup changes (detect unmount via cleanup)
     useEffect(() => {
+        const video = videoRef.current;
         return () => {
-            if (videoRef.current && videoUrl) {
+            if (video && videoUrl) {
                 preservedVideoStateRef.current = {
-                    time: videoRef.current.currentTime,
-                    playing: !videoRef.current.paused,
+                    time: video.currentTime,
+                    playing: !video.paused,
                 };
             }
         };
@@ -395,9 +430,6 @@ function VideoCanvasInner({
             e.stopImmediatePropagation();
             const next = Math.max(0.3, Math.min(3, imagePhoneScale * (e.deltaY < 0 ? 1.05 : 0.95)));
             setImagePhoneScale(next);
-            setImagePhoneZoomVisible(true);
-            if (imagePhoneZoomTimerRef.current) clearTimeout(imagePhoneZoomTimerRef.current);
-            imagePhoneZoomTimerRef.current = setTimeout(() => setImagePhoneZoomVisible(false), 1200);
             return;
         }
 
@@ -430,7 +462,6 @@ function VideoCanvasInner({
         const handler = (e: WheelEvent) => ctrlScrollWheelRef.current?.(e);
         el.addEventListener('wheel', handler, { passive: false });
         return () => el.removeEventListener('wheel', handler);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []); // attach once — ctrlScrollWheelRef.current updated each render
 
     const [canvasDimensions, setCanvasDimensions] = useState<{ width: number; height: number } | null>(null);
@@ -699,6 +730,10 @@ function VideoCanvasInner({
     }, [mediaType, videoMaskConfig, imageMaskConfig]);
 
     const elementImagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
+
+    // Decoded alpha WebMs for Remotion overlays, keyed by their data URL.
+
+    const overlayVideosRef = useRef<Map<string, HTMLVideoElement>>(new Map());
     const svgImageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
 
     useEffect(() => {
@@ -752,7 +787,7 @@ function VideoCanvasInner({
         }, 50);
 
         return () => clearTimeout(id);
-    }, [imagePhoneDevice, imagePhoneActive]);
+    }, [imagePhoneDevice, imagePhoneActive, activePhoneDevice]);
 
     useEffect(() => {
         const cache = elementImagesRef.current;
@@ -871,7 +906,10 @@ function VideoCanvasInner({
             window.removeEventListener("mousemove", handleMouseMove);
             window.removeEventListener("mouseup", handleMouseUp);
         };
-    }, [isDraggingVideo, isDraggingRotation, videoTransform, onVideoTransformChange]);
+    }, [
+        isDraggingVideo, isDraggingRotation, videoTransform, onVideoTransformChange,
+        alignmentGuides.vertical.length, alignmentGuides.horizontal.length,
+    ]);
 
     // Camera overlay: load src when cameraUrl changes
     useEffect(() => {
@@ -1083,7 +1121,11 @@ function VideoCanvasInner({
             window.removeEventListener("mousemove", handleMouseMove);
             window.removeEventListener("mouseup", handleMouseUp);
         };
-    }, [isDraggingElement, isDraggingElementRotation, selectedElementId, canvasElements, canvasSelectedIds, isVideoSelected, onElementUpdate,]);
+    }, [
+        isDraggingElement, isDraggingElementRotation, selectedElementId, canvasElements,
+        canvasSelectedIds, isVideoSelected, onElementUpdate, onElementSelect,
+        alignmentGuides.vertical.length, alignmentGuides.horizontal.length,
+    ]);
 
     useEffect(() => {
         if (!isDraggingElementResize) return;
@@ -1230,13 +1272,44 @@ function VideoCanvasInner({
         }
     };
 
-    // Helper function to render canvas elements (SVG, images, text)
+    // Keep a decoded <video> per overlay so frames can be drawn synchronously.
+    useEffect(() => {
+        const cache = overlayVideosRef.current;
+        const wanted = new Set(
+            canvasElements
+                .filter((el): el is VideoOverlayElement => el.type === "videoOverlay")
+                .map((el) => el.src)
+        );
+        for (const src of Array.from(cache.keys())) {
+            if (!wanted.has(src)) {
+                cache.get(src)?.remove();
+                cache.delete(src);
+            }
+        }
+        for (const src of wanted) {
+            if (cache.has(src)) continue;
+            const video = document.createElement("video");
+            video.muted = true;
+            video.playsInline = true;
+            video.preload = "auto";
+            video.crossOrigin = "anonymous";
+            video.src = src;
+            // Decoding one frame up front means the first draw is not blank.
+            video.load();
+            cache.set(src, video);
+        }
+    }, [canvasElements]);
+
+    // Helper function to render canvas elements (SVG, images, text, overlays)
     const renderCanvasElements = async (
         ctx: CanvasRenderingContext2D,
         elements: typeof canvasElements,
         canvasWidth: number,
         canvasHeight: number,
-        behindVideo: boolean
+        behindVideo: boolean,
+        // Timeline seconds. Needed by time-aware elements (video overlays); the
+        // static element types ignore it.
+        frameTimeSeconds: number = 0
     ) => {
         const filteredElements = elements.filter(el =>
             behindVideo ? el.zIndex < VIDEO_Z_INDEX : el.zIndex >= VIDEO_Z_INDEX
@@ -1247,6 +1320,47 @@ function VideoCanvasInner({
         const referenceSize = Math.min(canvasWidth, canvasHeight);
 
         for (const element of sortedElements) {
+            if (element.type === "videoOverlay") {
+                // Only visible inside its timeline window.
+                if (frameTimeSeconds < element.startTime || frameTimeSeconds > element.endTime) continue;
+                const video = overlayVideosRef.current.get(element.src);
+                if (!video || video.readyState < 2) continue;
+
+                // Seek the overlay to its own local time, then wait for the frame to
+                // land — export draws frame by frame and would otherwise capture the
+                // previously decoded picture.
+                const localTime = Math.max(0, frameTimeSeconds - element.startTime);
+                const target = Number.isFinite(video.duration)
+                    ? Math.min(localTime, Math.max(0, video.duration - 0.001))
+                    : localTime;
+                if (Math.abs(video.currentTime - target) > 0.02) {
+                    video.currentTime = target;
+                    await new Promise<void>((resolve) => {
+                        let settled = false;
+                        const finish = () => {
+                            if (settled) return;
+                            settled = true;
+                            video.removeEventListener("seeked", finish);
+                            resolve();
+                        };
+                        video.addEventListener("seeked", finish);
+                        setTimeout(finish, 250);
+                    });
+                }
+
+                ctx.save();
+                const elemX = (element.x / 100) * canvasWidth;
+                const elemY = (element.y / 100) * canvasHeight;
+                const elemWidth = (element.width / 100) * canvasWidth;
+                const elemHeight = (element.height / 100) * canvasHeight;
+                ctx.translate(elemX, elemY);
+                ctx.rotate((element.rotation * Math.PI) / 180);
+                ctx.globalAlpha = element.opacity;
+                ctx.drawImage(video, -elemWidth / 2, -elemHeight / 2, elemWidth, elemHeight);
+                ctx.restore();
+                continue;
+            }
+
             if (element.type === "svg") {
                 const svgElement = element as SvgElement;
                 const svgDataUrl = getSvgDataUrl(svgElement.svgId, svgElement.color || "#FFFFFF");
@@ -1387,6 +1501,14 @@ function VideoCanvasInner({
         const frameTime = mediaType === "video"
             ? (explicitTimelineTime ?? (video ? video.currentTime : 0))
             : 0;
+        const cursorFrame = mapCursorToCrop(
+            getCursorFrameForTimeline(videoClips, frameTime, cursorConfig) ?? {
+                x: 0, y: 0, visible: false, pressed: false, clickAge: null,
+            },
+            cropArea
+        );
+        const visibleKeystrokes = getVisibleKeystrokesForTimeline(videoClips, frameTime, keystrokeConfig);
+        const activeCaption = getActiveCaptionCue(captionCues, frameTime);
         const zoomState = calculateSmoothZoom(frameTime, zoomFragments);
         const zoomCenterX = canvasWidth / 2;
         const zoomCenterY = canvasHeight / 2;
@@ -1527,6 +1649,9 @@ function VideoCanvasInner({
             } else {
                 c.drawImage(source, vX, vY, vW, vH);
             }
+            if (mediaType === "video") {
+                drawCursorToCanvas(c, cursorFrame, cursorConfig, vX, vY, vW, vH);
+            }
             c.restore();
             c.restore();
         };
@@ -1551,14 +1676,14 @@ function VideoCanvasInner({
                 ctx.translate(-zoomCenterX, -zoomCenterY + iTY);
             }
             drawBg(ctx);
-            await renderCanvasElements(ctx, canvasElements, canvasWidth, canvasHeight, true);
+            await renderCanvasElements(ctx, canvasElements, canvasWidth, canvasHeight, true, frameTime);
             const { containerX: cX, containerY: cY, containerWidth: cW, containerHeight: cH } = computeContainer();
             // Only draw the 2D mockup + media when the 3D phone overlay is NOT active.
             // In the preview, CSS opacity:0 hides the video layer; here we skip drawing it.
             if (!imagePhoneActive) {
                 drawMockupAndMedia(ctx, cX, cY, cW, cH, image!, true);
             }
-            await renderCanvasElements(ctx, canvasElements, canvasWidth, canvasHeight, false);
+            await renderCanvasElements(ctx, canvasElements, canvasWidth, canvasHeight, false, frameTime);
             // ── Composite image phone mockup (WebGL snapshot) onto export canvas ──
             if (imagePhoneActive && imagePhoneCanvasRef.current) {
                 const phoneGL = imagePhoneCanvasRef.current;
@@ -1673,7 +1798,7 @@ function VideoCanvasInner({
 
         ctx.save();
         applyVideoZoom(ctx);
-        await renderCanvasElements(ctx, canvasElements, canvasWidth, canvasHeight, true);
+        await renderCanvasElements(ctx, canvasElements, canvasWidth, canvasHeight, true, frameTime);
         ctx.restore();
 
         await drawCameraOverlayToCtx(ctx, canvasWidth, canvasHeight, cameraVideoRef.current, videoRef.current, cameraConfig);
@@ -1795,10 +1920,12 @@ function VideoCanvasInner({
 
         ctx.save();
         applyVideoZoom(ctx);
-        await renderCanvasElements(ctx, canvasElements, canvasWidth, canvasHeight, false);
+        await renderCanvasElements(ctx, canvasElements, canvasWidth, canvasHeight, false, frameTime);
         ctx.restore();
 
         await drawCameraOverlayToCtx(ctx, canvasWidth, canvasHeight, cameraVideoRef.current, videoRef.current, cameraConfig);
+        drawKeystrokesToCanvas(ctx, visibleKeystrokes, keystrokeConfig, canvasWidth, canvasHeight);
+        drawCaptionToCanvas(ctx, activeCaption, captionConfig, canvasWidth, canvasHeight, frameTime);
     };
 
     const drawPhone3DCompositeWithZoom = (
@@ -1970,6 +2097,7 @@ function VideoCanvasInner({
                     onLoadedMetadata={onLoadedMetadata}
                     onEnded={onEnded}
                 />
+                <CursorOverlay frame={previewCursorFrame} config={cursorConfig} />
             </div>
         ) : (
             <div ref={mockupContentRef} className="w-full h-full aspect-video min-w-75 border border-white/25 flex flex-col overflow-hidden">
@@ -1984,6 +2112,7 @@ function VideoCanvasInner({
         hasMedia, mediaType, videoUrl, videoRef, imageUrl, imageRef,
         cropArea, hasMask, hasMockup, maskStyles, currentThumbnail, isVideoHovered,
         onTimeUpdate, onLoadedMetadata, onEnded, onVideoUpload, onImageUpload, isUploading,
+        previewCursorFrame, cursorConfig,
     ]);
 
     const handleHitTestElementSelect = useCallback((id: string | null) => {
@@ -2024,7 +2153,7 @@ function VideoCanvasInner({
 
     return (
         <div
-            className="flex-1 flex items-center justify-center min-h-0 min-w-0 overflow-hidden bg-[#09090B] p-2 sm:p-4 lg:p-1 relative"
+            className="flex-1 flex items-center justify-center min-h-0 min-w-0 overflow-hidden bg-[#eef1f5] p-2 sm:p-4 lg:p-3 relative"
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onDrop={handleDrop}
@@ -2077,8 +2206,8 @@ function VideoCanvasInner({
 
             <RotationGuideLine rotationGuide={rotationGuide} />
 
-            <div className="absolute inset-0 pointer-events-none z-0"
-                style={{ backgroundImage: 'radial-gradient(rgb(39, 39, 42) 1px, transparent 1px)', backgroundSize: '24px 24px' }}>
+            <div className="absolute inset-0 pointer-events-none z-0 opacity-70"
+                style={{ backgroundImage: 'radial-gradient(rgb(198, 205, 214) 1px, transparent 1px)', backgroundSize: '24px 24px' }}>
             </div>
             <canvas
                 ref={exportCanvasRef}
@@ -2755,10 +2884,10 @@ function VideoCanvasInner({
                                             }}
                                             className={`absolute pointer-events-auto select-none outline-none group ${onCameraConfigChange ? (isDraggingCamera ? "cursor-grabbing" : "cursor-grab") : ""}`}
                                             style={{
-                                                width: `${cameraConfig.size * 100}cqmin`,
-                                                aspectRatio: "1 / 1",
-                                                left: `clamp(0px, calc(${cameraConfig.position.x * 100}% - ${cameraConfig.size * 50}cqmin), calc(100% - ${cameraConfig.size * 100}cqmin))`,
-                                                top: `clamp(0px, calc(${cameraConfig.position.y * 100}% - ${cameraConfig.size * 50}cqmin), calc(100% - ${cameraConfig.size * 100}cqmin))`,
+                                                width: `${cameraWidthPercent}cqmin`,
+                                                height: `${cameraHeightPercent}cqmin`,
+                                                left: `clamp(0px, calc(${cameraConfig.position.x * 100}% - ${cameraWidthPercent / 2}cqmin), calc(100% - ${cameraWidthPercent}cqmin))`,
+                                                top: `clamp(0px, calc(${cameraConfig.position.y * 100}% - ${cameraHeightPercent / 2}cqmin), calc(100% - ${cameraHeightPercent}cqmin))`,
                                                 transition: isDraggingCamera ? "none" : "left 120ms ease, top 120ms ease",
                                                 touchAction: "none",
                                             }}
@@ -2803,10 +2932,12 @@ function VideoCanvasInner({
                                     />
                                 )}
                             </div>
+                            <KeystrokeOverlay events={previewKeystrokes} config={keystrokeConfig} />
+                            <CaptionOverlay cue={previewCaption} config={captionConfig} time={currentTime} />
                         </div>
                     </div>
                 </div>
-                <div className="flex-shrink-0 self-stretch flex items-stretch z-10">
+                <div className="flex-shrink-0 self-stretch flex items-stretch z-10 py-3 pr-3">
                     <LayersPanel
                         elements={canvasElements}
                         selectedId={selectedElementId}

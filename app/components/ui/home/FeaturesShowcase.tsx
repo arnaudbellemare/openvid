@@ -142,13 +142,13 @@ export default function FeaturesShowcase() {
 
       <section className="w-full py-24 overflow-hidden">
         <div className="max-w-7xl mx-auto px-6 lg:px-8 mb-16">
-          <h2 className="text-4xl sm:text-5xl font-semibold tracking-tight text-white mb-6">
+          <h2 className="mb-6 text-4xl font-semibold tracking-[-0.045em] text-slate-950 sm:text-5xl">
             {t("videos.titleLine1")} <br className="hidden sm:block" />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-neutral-300 to-neutral-600">
+            <span className="text-slate-400">
               {t("videos.titleLine2")}
             </span>
           </h2>
-          <p className="text-xl text-neutral-400 font-light leading-relaxed max-w-xl">
+          <p className="max-w-xl text-xl leading-relaxed text-slate-500">
             {t("videos.description")}
           </p>
         </div>
@@ -156,7 +156,7 @@ export default function FeaturesShowcase() {
           {videosData.map((feature) => (
             <article key={feature.id} className="flex-shrink-0 h-[200px] sm:h-[350px] md:h-[450px]">
               <div
-                className="relative h-full squircle-element-xl overflow-hidden border border-white/10 group shadow-2xl"
+                className="group relative h-full overflow-hidden rounded-[32px] border border-black/[0.08] bg-white p-2 shadow-[0_2px_4px_rgba(15,23,42,0.06),0_24px_70px_rgba(15,23,42,0.12)]"
                 style={{ aspectRatio: feature.aspectRatio || "16/9" }}
               >
                 <LazyVideo src={feature.src} poster={feature.poster} />
@@ -168,13 +168,13 @@ export default function FeaturesShowcase() {
 
       <section className="w-full py-24 overflow-hidden">
         <div className="max-w-7xl mx-auto px-6 lg:px-8 mb-16">
-          <h2 className="text-4xl sm:text-5xl font-semibold tracking-tight text-white mb-6">
+          <h2 className="mb-6 text-4xl font-semibold tracking-[-0.045em] text-slate-950 sm:text-5xl">
             {t("images.titleLine1")} <br className="hidden sm:block" />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-neutral-300 to-neutral-600">
+            <span className="text-slate-400">
               {t("images.titleLine2")}
             </span>
           </h2>
-          <p className="text-xl text-neutral-400 font-light leading-relaxed max-w-xl">
+          <p className="max-w-xl text-xl leading-relaxed text-slate-500">
             {t("images.description")}
           </p>
         </div>
@@ -182,7 +182,7 @@ export default function FeaturesShowcase() {
           {imagesData.map((feature) => (
             <article key={feature.id} className="flex-shrink-0 h-[200px] sm:h-[350px] md:h-[450px]">
               <div
-                className="relative h-full squircle-element-xl overflow-hidden bg-neutral-900 border border-white/10 group shadow-2xl"
+                className="group relative h-full overflow-hidden rounded-[32px] border border-black/[0.08] bg-white p-2 shadow-[0_2px_4px_rgba(15,23,42,0.06),0_24px_70px_rgba(15,23,42,0.12)]"
                 style={{ aspectRatio: feature.aspectRatio || "16/9" }}
               >
                 <img

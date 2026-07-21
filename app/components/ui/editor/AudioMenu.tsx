@@ -16,6 +16,8 @@ export function AudioMenu({
     onAudioUpload,
     onUpdateAudioTrack,
     onDeleteAudioTrack,
+    enhancement,
+    onEnhancementChange,
 }: AudioMenuProps) {
     const t = useTranslations("audioMenu");
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -34,13 +36,13 @@ export function AudioMenu({
 
         if (!SUPPORTED_AUDIO_FORMATS.includes(file.type) &&
             !['.mp3', '.wav', '.ogg', '.aac', '.m4a'].some(ext => file.name.toLowerCase().endsWith(ext))) {
-            alert("Formato de audio no soportado. Por favor usa MP3, WAV, OGG, AAC o M4A.");
+            alert(t("errors.unsupportedFormat"));
             return;
         }
 
         const MAX_AUDIO_FILE_SIZE = 10 * 1024 * 1024;
         if (file.size > MAX_AUDIO_FILE_SIZE) {
-            alert("El archivo es demasiado grande. El tamaño máximo es 10MB.");
+            alert(t("errors.fileTooLarge"));
             return;
         }
 
@@ -49,7 +51,7 @@ export function AudioMenu({
         if (fileInputRef.current) {
             fileInputRef.current.value = "";
         }
-    }, [onAudioUpload]);
+    }, [onAudioUpload, t]);
 
     const formatDuration = (seconds: number) => {
         const mins = Math.floor(seconds / 60);
@@ -81,16 +83,16 @@ export function AudioMenu({
         ];
         if (!SUPPORTED_AUDIO_FORMATS.includes(file.type) &&
             !['.mp3', '.wav', '.ogg', '.aac', '.m4a'].some(ext => file.name.toLowerCase().endsWith(ext))) {
-            alert("Formato de audio no soportado. Por favor usa MP3, WAV, OGG, AAC o M4A.");
+            alert(t("errors.unsupportedFormat"));
             return;
         }
         const MAX_AUDIO_FILE_SIZE = 10 * 1024 * 1024;
         if (file.size > MAX_AUDIO_FILE_SIZE) {
-            alert("El archivo es demasiado grande. El tamaño máximo es 10MB.");
+            alert(t("errors.fileTooLarge"));
             return;
         }
         onAudioUpload(file);
-    }, [onAudioUpload]);
+    }, [onAudioUpload, t]);
 
     return (
         <div className="p-4 flex flex-col gap-5">
@@ -98,6 +100,71 @@ export function AudioMenu({
                 <Icon icon="mdi:volume-high" width="20" aria-hidden="true" />
                 <span>{t("title")}</span>
             </div>
+
+            <section className="rounded-2xl border border-black/[0.07] bg-slate-50/90 p-3.5 shadow-sm" aria-labelledby="studio-audio-title">
+                <div className="flex items-start justify-between gap-3">
+                    <div>
+                        <div id="studio-audio-title" className="flex items-center gap-2 text-sm font-semibold text-slate-950">
+                            <span className="grid size-7 place-items-center rounded-lg bg-blue-600 text-white shadow-sm">
+                                <Icon icon="solar:magic-stick-3-bold" width="15" aria-hidden="true" />
+                            </span>
+                            {t("studio.title")}
+                        </div>
+                        <p className="mt-1.5 text-[11px] leading-relaxed text-slate-500">{t("studio.description")}</p>
+                    </div>
+                    <button
+                        type="button"
+                        role="switch"
+                        aria-checked={enhancement.enabled}
+                        onClick={() => onEnhancementChange({ enabled: !enhancement.enabled })}
+                        className={`relative mt-1 h-6 w-10 shrink-0 rounded-full border transition-colors ${enhancement.enabled ? "border-blue-600 bg-blue-600" : "border-black/[0.10] bg-slate-200"}`}
+                        aria-label={t("studio.enable")}
+                    >
+                        <span className={`absolute top-0.5 size-4.5 rounded-full bg-white shadow-sm transition-transform ${enhancement.enabled ? "translate-x-4.5" : "translate-x-0.5"}`} />
+                    </button>
+                </div>
+
+                <div className={`mt-3 space-y-1 transition-opacity ${enhancement.enabled ? "opacity-100" : "opacity-45"}`}>
+                    {([
+                        ["noiseReduction", "solar:wind-bold-duotone"],
+                        ["voiceClarity", "solar:microphone-3-bold-duotone"],
+                        ["loudnessNormalization", "solar:soundwave-bold-duotone"],
+                    ] as const).map(([key, icon]) => (
+                        <button
+                            key={key}
+                            type="button"
+                            disabled={!enhancement.enabled}
+                            aria-pressed={enhancement[key]}
+                            onClick={() => onEnhancementChange({ [key]: !enhancement[key] })}
+                            className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-xs text-slate-600 hover:bg-white disabled:cursor-not-allowed"
+                        >
+                            <Icon icon={icon} width="15" className="text-slate-400" aria-hidden="true" />
+                            <span className="flex-1">{t(`studio.${key}`)}</span>
+                            <span className={`grid size-4 place-items-center rounded border ${enhancement[key] ? "border-blue-600 bg-blue-600 text-white" : "border-slate-300 bg-white text-transparent"}`}>
+                                <Icon icon="lucide:check" width="11" aria-hidden="true" />
+                            </span>
+                        </button>
+                    ))}
+                </div>
+
+                <label className={`mt-3 block border-t border-black/[0.06] pt-3 transition-opacity ${enhancement.enabled && enhancement.noiseReduction ? "opacity-100" : "opacity-45"}`}>
+                    <span className="mb-2 flex items-center justify-between text-[11px] font-medium text-slate-500">
+                        <span>{t("studio.intensity")}</span>
+                        <span className="font-mono">{Math.round(enhancement.intensity * 100)}%</span>
+                    </span>
+                    <input
+                        type="range"
+                        min={0}
+                        max={1}
+                        step={0.05}
+                        value={enhancement.intensity}
+                        disabled={!enhancement.enabled || !enhancement.noiseReduction}
+                        onChange={(event) => onEnhancementChange({ intensity: Number(event.target.value) })}
+                        className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-blue-600 disabled:cursor-not-allowed"
+                    />
+                </label>
+                <p className="mt-2 text-[10px] leading-relaxed text-slate-400">{t("studio.exportNote")}</p>
+            </section>
 
             <div
                 className={`flex flex-col items-center justify-center w-full rounded-lg transition-colors ${isDragOver ? "bg-blue-500/10 ring-1 ring-blue-500/40" : ""

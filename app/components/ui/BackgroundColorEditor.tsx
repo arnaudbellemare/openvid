@@ -51,9 +51,9 @@ function SortableStopList({ stops, onReorder, onColorChange, onPositionChange, o
     const onReorderRef = useRef(onReorder);
     useEffect(() => { onReorderRef.current = onReorder; }, [onReorder]);
 
-    const getItemEls = () => listRef.current ? Array.from(listRef.current.querySelectorAll<HTMLElement>("[data-drag-row]")) : [];
+    const getItemEls = useCallback(() => listRef.current ? Array.from(listRef.current.querySelectorAll<HTMLElement>("[data-drag-row]")) : [], []);
 
-    const applyVisuals = (dragIdx: number, overIdx: number) => {
+    const applyVisuals = useCallback((dragIdx: number, overIdx: number) => {
         const items = getItemEls();
         const h = itemHeightRef.current;
         items.forEach((el, i) => {
@@ -79,16 +79,16 @@ function SortableStopList({ stops, onReorder, onColorChange, onPositionChange, o
             indicatorRef.current.style.top = `${lineY}px`;
             indicatorRef.current.style.opacity = "1";
         }
-    };
+    }, [getItemEls]);
 
-    const resetVisuals = () => {
+    const resetVisuals = useCallback(() => {
         getItemEls().forEach(el => {
             el.style.transform = "";
             el.style.opacity = "";
             el.style.transition = "";
         });
         if (indicatorRef.current) indicatorRef.current.style.opacity = "0";
-    };
+    }, [getItemEls]);
 
     const handlePointerDown = useCallback((e: React.PointerEvent<HTMLElement>, index: number) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -161,7 +161,7 @@ function SortableStopList({ stops, onReorder, onColorChange, onPositionChange, o
         };
         document.addEventListener("pointermove", onMove);
         document.addEventListener("pointerup", onUp);
-    }, []);
+    }, [applyVisuals, getItemEls, resetVisuals]);
 
     return (
         <>

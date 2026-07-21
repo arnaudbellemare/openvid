@@ -5,6 +5,7 @@ export const TYPE_ICON: Record<CanvasElement["type"] | "video", string> = {
     text:  "solar:text-bold",
     svg:   "mdi:svg",
     video: "solar:videocamera-record-bold",
+    videoOverlay: "solar:text-square-bold-duotone",
 };
 
 export interface LayersPanelProps {

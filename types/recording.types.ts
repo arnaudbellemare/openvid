@@ -1,6 +1,13 @@
 import type { CameraConfig, RecordingSetupConfig } from "./camera.types";
 
-export type RecordingState = "idle" | "countdown" | "recording" | "processing";
+export type RecordingState =
+    | "idle"
+    | "selecting"
+    | "countdown"
+    | "starting"
+    | "recording"
+    | "stopping"
+    | "processing";
 
 export interface RecordingResult {
     blob: Blob;
@@ -15,10 +22,16 @@ export interface RecordingContextType {
     error: string | null;
     startCountdown: (config?: RecordingSetupConfig) => Promise<void>;
     stopRecording: () => void;
+    pauseRecording: () => void;
+    resumeRecording: () => void;
     cancelRecording: () => void;
+    dismissError: () => void;
     isIdle: boolean;
+    isSelecting: boolean;
     isCountdown: boolean;
     isRecording: boolean;
+    isPaused: boolean;
+    isStopping: boolean;
     isProcessing: boolean;
 
     cameraStream: MediaStream | null;

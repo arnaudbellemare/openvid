@@ -1,6 +1,5 @@
 "use client";
 import { useState, useEffect } from "react";
-import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { Link } from "@/navigation";
 import { UserMenu } from "./UserMenu";
@@ -12,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { useRecording } from "@/app/contexts/RecordingContext";
 import RecordingSetupDialog from "../ui/RecordingSetupDialog";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { RecorderBrand } from "@/components/ui/RecorderBrand";
 
 export default function Header() {
   const t = useTranslations('header');
@@ -20,7 +20,7 @@ export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
 
-  const { startCountdown, stopRecording, isRecording, isCountdown, isProcessing } = useRecording();
+  const { startCountdown, stopRecording, isIdle, isRecording } = useRecording();
   const [setupDialogOpen, setSetupDialogOpen] = useState(false);
   const [showMobileAlert, setShowMobileAlert] = useState(false);
 
@@ -57,7 +57,7 @@ export default function Header() {
   };
 
   const getButtonContent = () => {
-    if (isCountdown || isProcessing) {
+    if (!isIdle && !isRecording) {
       return <Icon icon="eos-icons:loading" className="w-4 h-4 animate-spin" aria-hidden="true" />;
     }
     if (isRecording) {
@@ -69,26 +69,25 @@ export default function Header() {
   return (
     <>
       <header className={cn(
-        "fixed top-0 w-full z-50 transition-all duration-300",
-        isScrolled ? "border-b border-white/10 bg-[#050505]/80 backdrop-blur-xl py-0" : "bg-transparent border-transparent py-2"
+        "fixed top-3 w-full z-50 px-3 transition-all duration-300",
+        isScrolled ? "translate-y-0" : "translate-y-0.5"
       )}
       >
-        <div className="max-w-7xl px-6 xl:px-8 mx-auto h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2 group" aria-label="OpenVid - Go to home">
-            <Image src="/svg/logo-openvid.svg" alt="" aria-hidden="true" width={50} height={50} style={{ height: "auto" }} />
-            <Image src="/svg/openvid.svg" alt="OpenVid" width={100} height={50} className="hidden sm:flex" style={{ height: "auto" }} />
+        <div className="max-w-5xl px-4 sm:px-5 mx-auto h-14 flex items-center justify-between rounded-[18px] border border-black/[0.07] bg-white/82 shadow-[0_1px_2px_rgba(15,23,42,0.06),0_14px_40px_rgba(15,23,42,0.10)] backdrop-blur-2xl">
+          <Link href="/" className="group" aria-label="Recorder - Go to home">
+            <RecorderBrand />
           </Link>
 
-          <nav className="hidden md:flex items-center gap-8 text-md font-medium text-neutral-400" aria-label="Main navigation">
-            <a href="#docs" className="hover:text-white transition-colors">{t('docs')}</a>
-            <Link href="/donate" target="_blank" className="hover:text-white transition-colors">{t('donate')}</Link>
+          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-500" aria-label="Main navigation">
+            <a href="#docs" className="hover:text-slate-950 transition-colors">{t('docs')}</a>
+            <Link href="/donate" target="_blank" className="hover:text-slate-950 transition-colors">{t('donate')}</Link>
           </nav>
 
           <div className="flex items-center gap-3 sm:gap-6">
             <Button
               variant="outline"
               onClick={handleHeaderAction}
-              disabled={isCountdown || isProcessing}
+              disabled={!isIdle && !isRecording}
               aria-label={isRecording ? tRecording('step4.visual.stop') : t('screen')}
               aria-pressed={isRecording}
               className={cn(

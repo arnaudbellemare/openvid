@@ -1,3 +1,6 @@
+import type { CursorSample } from "./cursor.types";
+import type { KeystrokeEvent } from "./keystroke.types";
+
 export interface VideoTrackClip {
     id: string;
     libraryVideoId: string;
@@ -10,6 +13,8 @@ export interface VideoTrackClip {
     hasCamera?: boolean;
     width?: number;
     height?: number;
+    cursorSamples?: CursorSample[];
+    keystrokes?: KeystrokeEvent[];
 }
 
 export const MIN_CLIP_DURATION = 0.1;

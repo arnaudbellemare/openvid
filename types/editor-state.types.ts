@@ -1,9 +1,20 @@
-import type { BackgroundTab, AspectRatio, BackgroundColorConfig, CropArea, ZoomFragment, AudioTrack } from "@/types";
-import type { TrimRange } from "@/types/timeline.types";
-import type { MockupConfig } from "@/types/mockup.types";
-import type { CanvasElement } from "@/types/canvas-elements.types";
-import type { CameraConfig } from "@/types/camera.types";
-import type { Preview3DConfig, ImageMaskConfig } from "@/types/photo.types";
+import type { BackgroundTab, AspectRatio, CropArea } from "./editor.types.ts";
+import type { BackgroundColorConfig } from "./background.types.ts";
+import type { ZoomFragment } from "./zoom.types.ts";
+import type { AudioTrack, AudioEnhancementConfig } from "./audio.types.ts";
+import { DEFAULT_AUDIO_ENHANCEMENT_CONFIG } from "./audio.types.ts";
+import type { TrimRange } from "./timeline.types.ts";
+import type { MockupConfig } from "./mockup.types.ts";
+import type { CanvasElement } from "./canvas-elements.types.ts";
+import type { CameraConfig } from "./camera.types.ts";
+import type { Preview3DConfig, ImageMaskConfig } from "./photo.types.ts";
+import type { CursorConfig } from "./cursor.types.ts";
+import { DEFAULT_CURSOR_CONFIG } from "./cursor.types.ts";
+import type { KeystrokeConfig } from "./keystroke.types.ts";
+import type { VideoTrackClip } from "./video-track.types.ts";
+import { DEFAULT_KEYSTROKE_CONFIG } from "./keystroke.types.ts";
+import type { CaptionConfig, CaptionCue } from "./caption.types.ts";
+import { DEFAULT_CAPTION_CONFIG } from "./caption.types.ts";
 
 export interface VideoTransform {
     rotation: number;
@@ -31,6 +42,7 @@ export interface EditorState {
     audioTracks: AudioTrack[];
     muteOriginalAudio: boolean;
     masterVolume: number;
+    audioEnhancement: AudioEnhancementConfig;
     cameraConfig: CameraConfig | null;
     videoTransform: VideoTransform;
     imageTransform: Preview3DConfig;
@@ -51,6 +63,11 @@ export interface EditorState {
     imagePhoneShadow: number;
     imagePhoneShadowColor: string;
     imagePhoneRefWidth: number;
+    cursorConfig: CursorConfig;
+    keystrokeConfig: KeystrokeConfig;
+    videoClips: VideoTrackClip[];
+    captionCues: CaptionCue[];
+    captionConfig: CaptionConfig;
 }
 
 export function createInitialEditorState(overrides?: Partial<EditorState>): EditorState {
@@ -81,6 +98,7 @@ export function createInitialEditorState(overrides?: Partial<EditorState>): Edit
         audioTracks: [],
         muteOriginalAudio: false,
         masterVolume: 1,
+        audioEnhancement: DEFAULT_AUDIO_ENHANCEMENT_CONFIG,
         cameraConfig: null,
         videoTransform: {
             rotation: 0,
@@ -118,6 +136,11 @@ export function createInitialEditorState(overrides?: Partial<EditorState>): Edit
         imagePhoneShadow: 0.6,
         imagePhoneShadowColor: '#000000',
         imagePhoneRefWidth: 0,
+        cursorConfig: DEFAULT_CURSOR_CONFIG,
+        keystrokeConfig: DEFAULT_KEYSTROKE_CONFIG,
+        videoClips: [],
+        captionCues: [],
+        captionConfig: DEFAULT_CAPTION_CONFIG,
         ...overrides,
     };
 }

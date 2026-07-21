@@ -85,7 +85,7 @@ export default function FloatingCameraPreview({ stream, config, onConfigChange }
         []
     );
 
-    const { size, left, top } = getCameraLayout(
+    const { width, height, left, top } = getCameraLayout(
         config,
         typeof window !== "undefined" ? window.innerWidth : 1920,
         typeof window !== "undefined" ? window.innerHeight : 1080
@@ -106,12 +106,12 @@ export default function FloatingCameraPreview({ stream, config, onConfigChange }
             style={{
                 left: `${left}px`,
                 top: `${top}px`,
-                width: size,
-                height: size,
+                width,
+                height,
                 transition: isDragging ? "none" : "left 120ms ease, top 120ms ease",
                 touchAction: "none",
             }}
-            aria-label="Vista previa de cámara (arrastra para mover)"
+            aria-label="Camera preview (drag to move)"
         >
             <video
                 ref={videoRef}

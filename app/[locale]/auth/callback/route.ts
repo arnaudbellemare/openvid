@@ -10,8 +10,9 @@ export async function GET(request: Request) {
   
   const origin = host ? `${protocol}://${host}` : requestUrl.origin;
 
-  if (code) {
-    const supabase = await createClient();
+    if (code) {
+      const supabase = await createClient();
+      if (!supabase) return NextResponse.redirect(`${origin}/login?error=auth_unavailable`);
     const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (error) {

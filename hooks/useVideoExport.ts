@@ -9,11 +9,21 @@ import { QUALITY_SETTINGS, DEFAULT_EXPORT_FPS } from "@/lib/constants";
 import { ensureVideoReady, waitForVideoFrame, downloadBlob } from "@/lib/video.utils";
 import { FFmpeg } from "@ffmpeg/ffmpeg";
 import { toBlobURL } from "@ffmpeg/util";
+import { buildAudioEnhancementFilter } from "@/lib/audio-enhancement";
+import { intersectTimelineAudio } from "@/lib/export-audio-timeline";
 
 export type { ExportQuality, ExportSettings, ExportProgress };
 
 interface CancellationToken {
     cancelled: boolean;
+}
+
+function deliverExport(blob: Blob, filename: string, settings?: ExportSettings): void {
+    if (settings?.onBlobReady) {
+        settings.onBlobReady(blob, filename);
+        return;
+    }
+    downloadBlob(blob, filename);
 }
 
 function buildAtempoChain(speed: number): string {
@@ -50,10 +60,11 @@ export function useVideoExport(
 
     const cancellationRef = useRef<CancellationToken>({ cancelled: false });
     const isExportingRef = useRef(false);
+    const exportRunRef = useRef(0);
 
     const resetState = useCallback(() => {
+        if (isExportingRef.current) return;
         cancellationRef.current = { cancelled: false };
-        isExportingRef.current = false;
         setExportProgress({
             status: "idle",
             progress: 0,
@@ -67,8 +78,10 @@ export function useVideoExport(
             return;
         }
 
-        cancellationRef.current = { cancelled: false };
+        const cancellation = { cancelled: false };
+        cancellationRef.current = cancellation;
         isExportingRef.current = true;
+        const runId = ++exportRunRef.current;
 
         const video = videoRef.current;
         const canvasHandle = canvasRef.current;
@@ -77,7 +90,7 @@ export function useVideoExport(
             setExportProgress({
                 status: "error",
                 progress: 0,
-                message: "No hay video para exportar",
+                message: "There is no video to export.",
             });
             isExportingRef.current = false;
             return;
@@ -87,7 +100,7 @@ export function useVideoExport(
             setExportProgress({
                 status: "error",
                 progress: 0,
-                message: "El video no está cargado correctamente",
+                message: "The video did not load correctly.",
             });
             isExportingRef.current = false;
             return;
@@ -98,7 +111,7 @@ export function useVideoExport(
             setExportProgress({
                 status: "error",
                 progress: 0,
-                message: "Error al obtener el canvas de exportación",
+                message: "The export canvas is unavailable.",
             });
             isExportingRef.current = false;
             return;
@@ -106,28 +119,35 @@ export function useVideoExport(
 
         const qualitySettings = QUALITY_SETTINGS[settings.quality];
         const fps = settings.fps || qualitySettings.fps || DEFAULT_EXPORT_FPS;
+        const originalWidth = exportCanvas.width;
+        const originalHeight = exportCanvas.height;
+        const originalTime = video.currentTime;
+        const wasPlaying = !video.paused;
+        const originalMuted = video.muted;
+        const originalSrc = video.src;
+        const originalLoadedMetadata = video.onloadedmetadata;
+        const originalError = video.onerror;
+        const createdObjectUrls = new Set<string>();
 
         try {
             setExportProgress({
                 status: "preparing",
                 progress: 2,
-                message: "Preparando video...",
+                message: "Preparing video…",
             });
 
             await ensureVideoReady(video);
 
-            if (cancellationRef.current.cancelled) {
-                throw new Error("Exportación cancelada");
+            if (cancellation.cancelled) {
+                throw new Error("Export cancelled.");
             }
 
             setExportProgress({
                 status: "preparing",
                 progress: 5,
-                message: "Configurando exportación...",
+                message: "Configuring export…",
             });
 
-            const originalWidth = exportCanvas.width;
-            const originalHeight = exportCanvas.height;
             const originalAspectRatio = originalWidth / originalHeight;
             const qualityAspectRatio = qualitySettings.width / qualitySettings.height;
 
@@ -151,10 +171,6 @@ export function useVideoExport(
             exportCanvas.width = targetWidth;
             exportCanvas.height = targetHeight;
 
-            const originalTime = video.currentTime;
-            const wasPlaying = !video.paused;
-            const originalMuted = video.muted;
-
             video.muted = true;
 
             const trimStart = settings.trim?.start ?? 0;
@@ -166,54 +182,60 @@ export function useVideoExport(
                 await exportWithFFmpegGif(
                     video, canvasHandle, exportCanvas, exportDuration, trimStart, fps,
                     targetWidth, targetHeight, setExportProgress, cancellationRef.current,
-                    speed
+                    speed,
+                    settings,
+                    createdObjectUrls,
                 );
             } else if (settings.quality === "webm-alpha" || settings.transparentBackground) {
                 await exportWithFFmpegWebM(
                     video, canvasHandle, exportCanvas, exportDuration, trimStart, fps,
                     targetWidth, targetHeight, setExportProgress, cancellationRef.current,
                     speed,
-                    settings
+                    settings,
+                    createdObjectUrls,
                 );
             } else {
                 await exportWithMediabunnyAndAudio(
                     video, canvasHandle, exportCanvas, exportDuration, trimStart, fps,
                     qualitySettings.bitrate, qualitySettings.width, qualitySettings.height,
-                    setExportProgress, cancellationRef.current, settings
+                    setExportProgress, cancellation, settings, createdObjectUrls
                 );
             }
-            exportCanvas.width = originalWidth;
-            exportCanvas.height = originalHeight;
-            video.currentTime = originalTime;
-            video.muted = originalMuted;
-
-            if (wasPlaying) {
-                await video.play().catch(() => { });
-            }
-
         } catch (error) {
-            if (cancellationRef.current.cancelled) {
+            if (cancellation.cancelled) {
                 setExportProgress({
                     status: "idle",
                     progress: 0,
                     message: "",
                 });
             } else {
-                console.error("Error durante la exportación:", error);
+                console.error("Export failed:", error);
                 setExportProgress({
                     status: "error",
                     progress: 0,
-                    message: error instanceof Error ? error.message : "Error durante la exportación",
+                    message: error instanceof Error ? error.message : "The export failed.",
                 });
             }
         } finally {
-            isExportingRef.current = false;
+            exportCanvas.width = originalWidth;
+            exportCanvas.height = originalHeight;
+            video.onloadedmetadata = originalLoadedMetadata;
+            video.onerror = originalError;
+            if (video.src !== originalSrc) {
+                video.src = originalSrc;
+                video.load();
+                await waitForVideoMetadata(video).catch(() => undefined);
+            }
+            if (Number.isFinite(originalTime)) video.currentTime = originalTime;
+            video.muted = originalMuted;
+            for (const url of createdObjectUrls) URL.revokeObjectURL(url);
+            if (wasPlaying) await video.play().catch(() => undefined);
+            if (exportRunRef.current === runId) isExportingRef.current = false;
         }
     }, [videoRef, canvasRef]);
 
     const cancelExport = useCallback(() => {
         cancellationRef.current.cancelled = true;
-        isExportingRef.current = false;
         setExportProgress({
             status: "idle",
             progress: 0,
@@ -229,6 +251,20 @@ export function useVideoExport(
     };
 }
 
+function waitForVideoMetadata(video: HTMLVideoElement): Promise<void> {
+    if (video.readyState >= HTMLMediaElement.HAVE_METADATA) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+        const cleanup = () => {
+            video.removeEventListener("loadedmetadata", onLoaded);
+            video.removeEventListener("error", onError);
+        };
+        const onLoaded = () => { cleanup(); resolve(); };
+        const onError = () => { cleanup(); reject(new Error("Failed to restore the editor video.")); };
+        video.addEventListener("loadedmetadata", onLoaded, { once: true });
+        video.addEventListener("error", onError, { once: true });
+    });
+}
+
 async function exportWithFFmpegWebM(
     video: HTMLVideoElement,
     canvasHandle: VideoCanvasHandle,
@@ -241,13 +277,14 @@ async function exportWithFFmpegWebM(
     setProgress: (p: ExportProgress) => void,
     cancellation: CancellationToken,
     speed: number = 1,
-    _settings?: ExportSettings,
+    settings?: ExportSettings,
+    createdObjectUrls: Set<string> = new Set(),
 ): Promise<void> {
     const ffmpeg = new FFmpeg();
     const outputDuration = duration / speed;
     const totalFrames = Math.ceil(outputDuration * fps);
 
-    setProgress({ status: "preparing", progress: 3, message: "Cargando motor WebM..." });
+    setProgress({ status: "preparing", progress: 3, message: "Loading the WebM engine…" });
 
     const ffmpegBase = `${window.location.origin}/ffmpeg`;
     await ffmpeg.load({
@@ -255,19 +292,47 @@ async function exportWithFFmpegWebM(
         wasmURL: await toBlobURL(`${ffmpegBase}/ffmpeg-core.wasm`, "application/wasm"),
     });
 
+    const clips = settings?.videoClips ?? [];
+    const clipBlobs = settings?.videoClipBlobs;
+    const hasTimelineClips = !!(clips.length > 0 && clipBlobs);
+    let currentLibraryVideoId: string | null = null;
+
+    const loadTimelineFrame = async (timelineTime: number) => {
+        if (!hasTimelineClips || !clipBlobs) return false;
+        const active = getActiveClipAtTime(clips, timelineTime);
+        if (!active) return false;
+        if (active.clip.libraryVideoId !== currentLibraryVideoId) {
+            const blob = clipBlobs.get(active.clip.libraryVideoId);
+            if (!blob) throw new Error(`Missing source video for clip ${active.clip.name}`);
+            const url = URL.createObjectURL(blob);
+            createdObjectUrls.add(url);
+            video.src = url;
+            video.load();
+            await waitForVideoMetadata(video);
+            currentLibraryVideoId = active.clip.libraryVideoId;
+        }
+        video.currentTime = active.clipTime;
+        return true;
+    };
+
     video.pause();
-    video.currentTime = trimStart;
+    const loadedTimelineStart = await loadTimelineFrame(trimStart);
+    if (!loadedTimelineStart) video.currentTime = trimStart;
     await waitForVideoFrame(video);
     for (let i = 0; i < totalFrames; i++) {
-        if (cancellation.cancelled) throw new Error("Exportación cancelada");
+        if (cancellation.cancelled) throw new Error("Export cancelled.");
 
         const outputTime = i / fps;
         const contentOffset = Math.min(outputTime * speed, duration - 0.001);
         const timelineTime = trimStart + contentOffset;
+        if (hasTimelineClips) {
+            await loadTimelineFrame(timelineTime);
+            await waitForVideoFrame(video);
+        }
         await canvasHandle.drawFrame(true, timelineTime);
 
         const nextI = i + 1;
-        if (nextI < totalFrames) {
+        if (nextI < totalFrames && !hasTimelineClips) {
             const nextContentOffset = Math.min((nextI / fps) * speed, duration - 0.001);
             video.currentTime = trimStart + nextContentOffset;
         }
@@ -282,11 +347,11 @@ async function exportWithFFmpegWebM(
             setProgress({
                 status: "encoding",
                 progress: 8 + Math.round((i / totalFrames) * 60),
-                message: `[Paso 1/2] Guardando frame ${i + 1} de ${totalFrames}...`,
+                message: `[Step 1/2] Saving frame ${i + 1} of ${totalFrames}…`,
             });
         }
 
-        if (nextI < totalFrames) {
+        if (nextI < totalFrames && !hasTimelineClips) {
             await waitForVideoFrame(video);
         }
     }
@@ -297,12 +362,12 @@ async function exportWithFFmpegWebM(
             setProgress({
                 status: "finalizing",
                 progress: Math.min(encodingProgress, 90),
-                message: `[Paso 2/2] Codificando VP8 con transparencia...`,
+                message: "[Step 2/2] Encoding transparent VP8…",
             });
         }
     });
 
-    setProgress({ status: "finalizing", progress: 70, message: "[Paso 2/2] Iniciando codificación VP8..." });
+    setProgress({ status: "finalizing", progress: 70, message: "[Step 2/2] Starting VP8 encoding…" });
 
     try {
         await ffmpeg.exec([
@@ -323,16 +388,16 @@ async function exportWithFFmpegWebM(
         } catch { /* ignorar errores de limpieza */ }
     }
 
-    setProgress({ status: "finalizing", progress: 94, message: "Preparando descarga..." });
+    setProgress({ status: "finalizing", progress: 94, message: "Preparing download…" });
 
     const webmData = (await ffmpeg.readFile("output.webm")) as Uint8Array;
     const webmBlob = new Blob([new Uint8Array(webmData)], { type: "video/webm" });
 
     try { await ffmpeg.deleteFile("output.webm"); } catch { /* ignorar */ }
 
-    downloadBlob(webmBlob, `video-transparent-${width}x${height}.webm`);
+    deliverExport(webmBlob, `video-transparent-${width}x${height}.webm`, settings);
 
-    setProgress({ status: "complete", progress: 100, message: "¡WebM con transparencia exportado!" });
+    setProgress({ status: "complete", progress: 100, message: "Transparent WebM exported." });
 }
 
 async function exportWithMediabunny(
@@ -348,15 +413,16 @@ async function exportWithMediabunny(
     setProgress: (p: ExportProgress) => void,
     cancellation: CancellationToken,
     speed: number = 1,
+    settings?: ExportSettings,
 ): Promise<void> {
     if (cancellation.cancelled) {
-        throw new Error("Exportación cancelada");
+        throw new Error("Export cancelled.");
     }
 
     setProgress({
         status: "encoding",
         progress: 10,
-        message: `Iniciando codificación a ${fps} fps...`,
+        message: `Starting ${fps} fps encoding…`,
     });
 
     const outputDuration = duration / speed;
@@ -389,7 +455,7 @@ async function exportWithMediabunny(
 
     for (let frameIndex = 0; frameIndex < totalFrames; frameIndex++) {
         if (cancellation.cancelled) {
-            throw new Error("Exportación cancelada");
+            throw new Error("Export cancelled.");
         }
 
         const outputTime = frameIndex / fps;
@@ -410,7 +476,7 @@ async function exportWithMediabunny(
             setProgress({
                 status: "encoding",
                 progress,
-                message: `Codificando ${frameIndex + 1}/${totalFrames} frames (${fps}fps)...`,
+                message: `Encoding frame ${frameIndex + 1}/${totalFrames} (${fps} fps)…`,
             });
         }
 
@@ -420,40 +486,40 @@ async function exportWithMediabunny(
     }
 
     if (cancellation.cancelled) {
-        throw new Error("Exportación cancelada");
+        throw new Error("Export cancelled.");
     }
 
     setProgress({
         status: "finalizing",
         progress: 92,
-        message: "Finalizando codificación...",
+        message: "Finalizing encoding…",
     });
 
     await output.finalize();
 
     if (cancellation.cancelled) {
-        throw new Error("Exportación cancelada");
+        throw new Error("Export cancelled.");
     }
 
     setProgress({
         status: "finalizing",
         progress: 96,
-        message: "Generando archivo MP4...",
+        message: "Generating MP4 file…",
     });
 
     const buffer = (output.target as BufferTarget).buffer;
 
     if (!buffer) {
-        throw new Error("No se pudo generar el archivo MP4");
+        throw new Error("The MP4 file could not be generated.");
     }
 
     const blob = new Blob([buffer], { type: "video/mp4" });
-    downloadBlob(blob, `openvid-${width}x${height}.mp4`);
+    deliverExport(blob, `recorder-${width}x${height}.mp4`, settings);
 
     setProgress({
         status: "complete",
         progress: 100,
-        message: "¡Exportación completada!",
+        message: "Export complete.",
     });
 }
 
@@ -470,13 +536,16 @@ async function exportWithMediabunnyAndAudio(
     height: number,
     setProgress: (p: ExportProgress) => void,
     cancellation: CancellationToken,
-    settings: ExportSettings
+    settings: ExportSettings,
+    createdObjectUrls: Set<string> = new Set(),
 ): Promise<void> {
     const hasAudioTracks = settings.audioTracks && settings.audioTracks.length > 0;
     const sourceHasAudioStream = settings.videoHasAudioTrack !== false;
     const speed = settings.speed && settings.speed > 0 ? settings.speed : 1;
 
-    const hasMultipleClips = settings.videoClips && settings.videoClips.length > 1 && settings.videoClipBlobs;
+    // A single timeline clip can still represent a trimmed source slice. Use
+    // clip-aware rendering whenever the editor supplied clips and their blobs.
+    const hasMultipleClips = !!(settings.videoClips && settings.videoClips.length > 0 && settings.videoClipBlobs);
     const clips = settings.videoClips || [];
     const clipBlobs = settings.videoClipBlobs;
 
@@ -496,18 +565,18 @@ async function exportWithMediabunnyAndAudio(
     if (!needsAudioMixing && !hasMultipleClips) {
         return exportWithMediabunny(
             video, canvasHandle, canvas, duration, trimStart, fps,
-            bitrate, width, height, setProgress, cancellation, speed
+            bitrate, width, height, setProgress, cancellation, speed, settings
         );
     }
 
     if (cancellation.cancelled) {
-        throw new Error("Exportación cancelada");
+        throw new Error("Export cancelled.");
     }
 
     setProgress({
         status: "encoding",
         progress: 5,
-        message: hasMultipleClips ? `Preparando exportación multi-clip...` : `Preparando exportación con audio...`,
+        message: hasMultipleClips ? "Preparing multi-clip export…" : "Preparing export with audio…",
     });
 
     const outputDuration = duration / speed;
@@ -536,7 +605,7 @@ async function exportWithMediabunnyAndAudio(
 
     video.pause();
 
-    let currentClipId: string | null = null;
+    let currentLibraryVideoId: string | null = null;
 
     if (hasMultipleClips && clips.length > 0) {
         const sortedClips = [...clips].sort((a, b) => a.startTime - b.startTime);
@@ -545,12 +614,11 @@ async function exportWithMediabunnyAndAudio(
             const blob = clipBlobs.get(firstClip.libraryVideoId);
             if (blob) {
                 const blobUrl = URL.createObjectURL(blob);
+                createdObjectUrls.add(blobUrl);
                 video.src = blobUrl;
-                await new Promise<void>((resolve, reject) => {
-                    video.onloadedmetadata = () => resolve();
-                    video.onerror = () => reject(new Error("Failed to load video"));
-                });
-                currentClipId = firstClip.id;
+                video.load();
+                await waitForVideoMetadata(video);
+                currentLibraryVideoId = firstClip.libraryVideoId;
             }
         }
         video.currentTime = clips[0]?.trimStart || 0;
@@ -565,7 +633,7 @@ async function exportWithMediabunnyAndAudio(
 
     for (let frameIndex = 0; frameIndex < totalFrames; frameIndex++) {
         if (cancellation.cancelled) {
-            throw new Error("Exportación cancelada");
+            throw new Error("Export cancelled.");
         }
 
         const outputTime = frameIndex / fps;
@@ -578,17 +646,16 @@ async function exportWithMediabunnyAndAudio(
             if (activeClipInfo) {
                 const { clip, clipTime } = activeClipInfo;
 
-                if (clip.id !== currentClipId) {
+                if (clip.libraryVideoId !== currentLibraryVideoId) {
                     const newBlob = clipBlobs.get(clip.libraryVideoId);
                     if (newBlob) {
                         const blobUrl = URL.createObjectURL(newBlob);
+                        createdObjectUrls.add(blobUrl);
                         video.pause();
                         video.src = blobUrl;
-                        await new Promise<void>((resolve, reject) => {
-                            video.onloadedmetadata = () => resolve();
-                            video.onerror = () => reject(new Error("Failed to load video"));
-                        });
-                        currentClipId = clip.id;
+                        video.load();
+                        await waitForVideoMetadata(video);
+                        currentLibraryVideoId = clip.libraryVideoId;
                     }
                 }
 
@@ -619,8 +686,8 @@ async function exportWithMediabunnyAndAudio(
                 status: "encoding",
                 progress,
                 message: hasMultipleClips
-                    ? `Codificando clips ${frameIndex + 1}/${totalFrames}...`
-                    : `Codificando video ${frameIndex + 1}/${totalFrames}...`,
+                    ? `Encoding clips ${frameIndex + 1}/${totalFrames}…`
+                    : `Encoding video ${frameIndex + 1}/${totalFrames}…`,
             });
         }
 
@@ -633,36 +700,39 @@ async function exportWithMediabunnyAndAudio(
     }
 
     if (cancellation.cancelled) {
-        throw new Error("Exportación cancelada");
+        throw new Error("Export cancelled.");
     }
 
     setProgress({
         status: "finalizing",
         progress: 56,
-        message: "Finalizando video...",
+        message: "Finalizing video…",
     });
 
     await output.finalize();
 
     const buffer = (output.target as BufferTarget).buffer;
     if (!buffer) {
-        throw new Error("No se pudo generar el archivo de video");
+        throw new Error("The video file could not be generated.");
     }
 
     const videoBlob = new Blob([buffer], { type: "video/mp4" });
 
     if (!needsAudioMixing) {
-        downloadBlob(videoBlob, `openvid-${width}x${height}.mp4`);
-        setProgress({ status: "complete", progress: 100, message: "¡Exportación completada!" });
+        deliverExport(videoBlob, `recorder-${width}x${height}.mp4`, settings);
+        setProgress({ status: "complete", progress: 100, message: "Export complete." });
         return;
     }
 
 
     const audioClips = (hasOriginalAudio && hasMultipleClips && clipBlobs)
-        ? clips.filter(clip =>
-            (!clipAudioStates || clipAudioStates[clip.libraryVideoId] !== false) &&
-            clipBlobs.has(clip.libraryVideoId)
-        )
+        ? clips.flatMap((clip) => {
+            if (clipAudioStates?.[clip.libraryVideoId] === false || !clipBlobs.has(clip.libraryVideoId)) return [];
+            const intersection = intersectTimelineAudio(
+                clip.startTime, clip.trimEnd - clip.trimStart, clip.trimStart, trimStart, duration,
+            );
+            return intersection ? [{ clip, ...intersection }] : [];
+        })
         : [];
 
     const sourceBlob = (hasOriginalAudio && !hasMultipleClips) ? settings.videoBlob : undefined;
@@ -671,8 +741,8 @@ async function exportWithMediabunnyAndAudio(
     const hasUsableAudioTracks = !!(settings.audioTracks && settings.audioTracks.some(t => t.audioUrl));
 
     if (!hasUsableSourceBlob && !hasUsableMultiClipAudio && !hasUsableAudioTracks) {
-        downloadBlob(videoBlob, `openvid-${width}x${height}.mp4`);
-        setProgress({ status: "complete", progress: 100, message: "¡Exportación completada!" });
+        deliverExport(videoBlob, `recorder-${width}x${height}.mp4`, settings);
+        setProgress({ status: "complete", progress: 100, message: "Export complete." });
         return;
     }
 
@@ -680,7 +750,7 @@ async function exportWithMediabunnyAndAudio(
         setProgress({
             status: "finalizing",
             progress: 60,
-            message: "Cargando motor de audio...",
+            message: "Loading the audio engine…",
         });
 
         const ffmpeg = new FFmpeg();
@@ -695,12 +765,12 @@ async function exportWithMediabunnyAndAudio(
         await ffmpeg.writeFile("video.mp4", videoData);
 
         let hasSourceAudio = false;
-        const clipAudioFiles: { clip: (typeof clips)[0]; filename: string }[] = [];
+        const clipAudioFiles: Array<(typeof audioClips)[number] & { filename: string }> = [];
 
         if (hasOriginalAudio && hasMultipleClips && audioClips.length > 0 && clipBlobs) {
             for (let i = 0; i < audioClips.length; i++) {
-                const clip = audioClips[i];
-                const blob = clipBlobs.get(clip.libraryVideoId);
+                const audioClip = audioClips[i];
+                const blob = clipBlobs.get(audioClip.clip.libraryVideoId);
                 if (!blob) continue;
                 const filename = `clip_audio_${i}.mp4`;
                 try {
@@ -708,7 +778,7 @@ async function exportWithMediabunnyAndAudio(
                     await ffmpeg.writeFile(filename, clipData);
                     try {
                         await ffmpeg.exec(["-i", filename, "-vn", "-t", "0.1", "-f", "null", "-"]);
-                        clipAudioFiles.push({ clip, filename });
+                        clipAudioFiles.push({ ...audioClip, filename });
                     } catch {
                         await ffmpeg.deleteFile(filename).catch(() => { });
                     }
@@ -764,16 +834,15 @@ async function exportWithMediabunnyAndAudio(
         setProgress({
             status: "finalizing",
             progress: 70,
-            message: "Mezclando audio...",
+            message: "Mixing audio…",
         });
 
         const ffmpegArgs: string[] = ["-i", "video.mp4"];
 
         if (hasSourceAudio) {
             if (hasMultipleClips && clipAudioFiles.length > 0) {
-                for (const { clip, filename } of clipAudioFiles) {
-                    const clipTrimmedDuration = clip.trimEnd - clip.trimStart;
-                    ffmpegArgs.push("-ss", String(clip.trimStart), "-t", String(clipTrimmedDuration), "-i", filename);
+                for (const { filename, sourceStart, sourceDuration } of clipAudioFiles) {
+                    ffmpegArgs.push("-ss", String(sourceStart), "-t", String(sourceDuration), "-i", filename);
                 }
             } else {
                 ffmpegArgs.push("-ss", String(trimStart), "-t", String(duration), "-i", "original.mp4");
@@ -781,6 +850,7 @@ async function exportWithMediabunnyAndAudio(
         }
 
         for (const audioTrackFile of audioTracks) {
+            if (audioTrackFile.track.loop) ffmpegArgs.push("-stream_loop", "-1");
             ffmpegArgs.push("-i", audioTrackFile.filename);
         }
 
@@ -788,18 +858,20 @@ async function exportWithMediabunnyAndAudio(
         let filterComplex = "";
         let inputIndex = 1; // Start at 1 because 0 is the video
         const tempoChain = buildAtempoChain(speed);
+        const dialogueEnhancement = buildAudioEnhancementFilter(settings.audioEnhancement);
+        const dialogueChain = dialogueEnhancement ? `${tempoChain},${dialogueEnhancement}` : tempoChain;
 
         if (hasSourceAudio) {
             const volume = settings.masterVolume ?? 1;
             if (hasMultipleClips && clipAudioFiles.length > 0) {
-                for (const { clip } of clipAudioFiles) {
-                    const delayMs = Math.round((clip.startTime / speed) * 1000);
-                    filterComplex += `[${inputIndex}:a]${tempoChain},adelay=${delayMs}|${delayMs},volume=${volume}[a${inputIndex}];`;
+                for (const { outputStart } of clipAudioFiles) {
+                    const delayMs = Math.round((outputStart / speed) * 1000);
+                    filterComplex += `[${inputIndex}:a]${dialogueChain},adelay=${delayMs}|${delayMs},volume=${volume}[a${inputIndex}];`;
                     audioInputs.push(`[a${inputIndex}]`);
                     inputIndex++;
                 }
             } else {
-                filterComplex += `[${inputIndex}:a]${tempoChain},volume=${volume}[a${inputIndex}];`;
+                filterComplex += `[${inputIndex}:a]${dialogueChain},volume=${volume}[a${inputIndex}];`;
                 audioInputs.push(`[a${inputIndex}]`);
                 inputIndex++;
             }
@@ -807,10 +879,17 @@ async function exportWithMediabunnyAndAudio(
 
         for (const audioTrackFile of audioTracks) {
             const { track } = audioTrackFile;
+            const intersection = intersectTimelineAudio(
+                track.startTime, track.duration, track.trimStart ?? 0, trimStart, duration,
+            );
+            if (!intersection) {
+                inputIndex++;
+                continue;
+            }
             const trackVolume = track.volume * (settings.masterVolume ?? 1);
-            const delayMs = Math.round((track.startTime / speed) * 1000);
-            const audioTrimStart = track.trimStart ?? 0;
-            const audioTrimEnd = audioTrimStart + track.duration;
+            const delayMs = Math.round((intersection.outputStart / speed) * 1000);
+            const audioTrimStart = intersection.sourceStart;
+            const audioTrimEnd = audioTrimStart + intersection.sourceDuration;
 
             filterComplex += `[${inputIndex}:a]atrim=${audioTrimStart}:${audioTrimEnd},asetpts=PTS-STARTPTS,${tempoChain},adelay=${delayMs}|${delayMs},volume=${trackVolume}[a${inputIndex}];`;
             audioInputs.push(`[a${inputIndex}]`);
@@ -820,14 +899,15 @@ async function exportWithMediabunnyAndAudio(
         const totalAudioInputs = audioInputs.length;
 
         if (totalAudioInputs === 0) {
-            downloadBlob(videoBlob, `openvid-${width}x${height}.mp4`);
-            setProgress({ status: "complete", progress: 100, message: "¡Exportación completada!" });
+            deliverExport(videoBlob, `recorder-${width}x${height}.mp4`, settings);
+            setProgress({ status: "complete", progress: 100, message: "Export complete." });
             return;
         } else if (audioInputs.length > 0) {
-            filterComplex += `${audioInputs.join("")}amix=inputs=${audioInputs.length}:duration=longest:dropout_transition=0:normalize=0[aout]`;
+            filterComplex += `${audioInputs.join("")}amix=inputs=${audioInputs.length}:duration=longest:dropout_transition=0:normalize=0`;
+            filterComplex += `,atrim=start=0:end=${outputDuration},asetpts=N/SR/TB[aout]`;
             ffmpegArgs.push("-filter_complex", filterComplex);
             ffmpegArgs.push("-map", "0:v", "-map", "[aout]");
-            ffmpegArgs.push("-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "output.mp4");
+            ffmpegArgs.push("-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "output.mp4");
         } else {
             ffmpegArgs.push("-c:v", "copy", "-an", "output.mp4");
         }
@@ -838,7 +918,7 @@ async function exportWithMediabunnyAndAudio(
                 setProgress({
                     status: "finalizing",
                     progress: Math.min(mixProgress, 95),
-                    message: `Procesando audio... ${Math.round(progress * 100)}%`,
+                    message: `Processing audio… ${Math.round(progress * 100)}%`,
                 });
             }
         });
@@ -847,11 +927,11 @@ async function exportWithMediabunnyAndAudio(
             await ffmpeg.exec(ffmpegArgs);
         } catch (e) {
             console.error("FFmpeg audio mixing failed:", e);
-            downloadBlob(videoBlob, `openvid-${width}x${height}.mp4`);
+            deliverExport(videoBlob, `recorder-${width}x${height}.mp4`, settings);
             setProgress({
                 status: "complete",
                 progress: 100,
-                message: "¡Exportación completada (sin mezcla de audio)!",
+                message: "Export complete without audio mixing.",
             });
             return;
         }
@@ -859,7 +939,7 @@ async function exportWithMediabunnyAndAudio(
         setProgress({
             status: "finalizing",
             progress: 96,
-            message: "Preparando descarga...",
+            message: "Preparing download…",
         });
 
         const outputData = (await ffmpeg.readFile("output.mp4")) as Uint8Array;
@@ -877,20 +957,20 @@ async function exportWithMediabunnyAndAudio(
             }
         } catch { /* ignore cleanup errors */ }
 
-        downloadBlob(outputBlob, `openvid-${width}x${height}.mp4`);
+        deliverExport(outputBlob, `recorder-${width}x${height}.mp4`, settings);
 
         setProgress({
             status: "complete",
             progress: 100,
-            message: "¡Exportación con audio completada!",
+            message: "Export with audio complete.",
         });
     } catch (ffmpegError) {
         console.warn("FFmpeg audio processing failed, exporting video only:", ffmpegError);
-        downloadBlob(videoBlob, `openvid-${width}x${height}.mp4`);
+        deliverExport(videoBlob, `recorder-${width}x${height}.mp4`, settings);
         setProgress({
             status: "complete",
             progress: 100,
-            message: "¡Exportación completada (sin audio)!",
+            message: "Export complete without audio.",
         });
     }
 }
@@ -905,7 +985,7 @@ function canvasToBlobFast(canvas: HTMLCanvasElement): Promise<Blob> {
         canvas.toBlob(
             (blob) => {
                 if (blob) resolve(blob);
-                else reject(new Error("Error al convertir canvas a imagen"));
+                else reject(new Error("The canvas could not be converted to an image."));
             },
             "image/jpeg",
             0.95
@@ -925,15 +1005,39 @@ async function exportWithFFmpegGif(
     setProgress: (p: ExportProgress) => void,
     cancellation: CancellationToken,
     speed: number = 1,
+    settings?: ExportSettings,
+    createdObjectUrls: Set<string> = new Set(),
 ): Promise<void> {
     const ffmpeg = new FFmpeg();
     const outputDuration = duration / speed;
     const totalFrames = Math.ceil(outputDuration * fps);
+    const clips = settings?.videoClips ?? [];
+    const clipBlobs = settings?.videoClipBlobs;
+    const hasTimelineClips = clips.length > 0 && !!clipBlobs;
+    let currentLibraryVideoId: string | null = null;
+
+    const loadTimelineFrame = async (timelineTime: number) => {
+        if (!hasTimelineClips || !clipBlobs) return false;
+        const active = getActiveClipAtTime(clips, timelineTime);
+        if (!active) return false;
+        if (active.clip.libraryVideoId !== currentLibraryVideoId) {
+            const blob = clipBlobs.get(active.clip.libraryVideoId);
+            if (!blob) throw new Error(`Missing source video for clip ${active.clip.name}`);
+            const url = URL.createObjectURL(blob);
+            createdObjectUrls.add(url);
+            video.src = url;
+            video.load();
+            await waitForVideoMetadata(video);
+            currentLibraryVideoId = active.clip.libraryVideoId;
+        }
+        video.currentTime = active.clipTime;
+        return true;
+    };
 
     try {
-        if (cancellation.cancelled) throw new Error("Exportación cancelada");
+        if (cancellation.cancelled) throw new Error("Export cancelled.");
 
-        setProgress({ status: "preparing", progress: 3, message: "Cargando motor de exportación GIF..." });
+        setProgress({ status: "preparing", progress: 3, message: "Loading the GIF export engine…" });
 
         const baseURL = `${window.location.origin}/ffmpeg`;
 
@@ -942,22 +1046,26 @@ async function exportWithFFmpegGif(
             wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, "application/wasm"),
         });
 
-        setProgress({ status: "encoding", progress: 8, message: `Capturando ${totalFrames} frames...` });
+        setProgress({ status: "encoding", progress: 8, message: `Capturing ${totalFrames} frames…` });
 
         video.pause();
-        video.currentTime = trimStart;
+        if (!(await loadTimelineFrame(trimStart))) video.currentTime = trimStart;
         await waitForVideoFrame(video);
 
         for (let i = 0; i < totalFrames; i++) {
-            if (cancellation.cancelled) throw new Error("Exportación cancelada");
+            if (cancellation.cancelled) throw new Error("Export cancelled.");
 
             const outputTime = i / fps;
             const contentOffset = Math.min(outputTime * speed, duration - 0.001);
             const timelineTime = trimStart + contentOffset;
+            if (hasTimelineClips) {
+                await loadTimelineFrame(timelineTime);
+                await waitForVideoFrame(video);
+            }
             await canvasHandle.drawFrame(true, timelineTime);
 
             const nextI = i + 1;
-            if (nextI < totalFrames) {
+            if (nextI < totalFrames && !hasTimelineClips) {
                 const nextContentOffset = Math.min((nextI / fps) * speed, duration - 0.001);
                 video.currentTime = trimStart + nextContentOffset;
             }
@@ -971,16 +1079,16 @@ async function exportWithFFmpegGif(
                 setProgress({
                     status: "encoding",
                     progress,
-                    message: `Capturando frame ${i + 1}/${totalFrames}...`,
+                    message: `Capturing frame ${i + 1}/${totalFrames}…`,
                 });
             }
 
-            if (nextI < totalFrames) {
+            if (nextI < totalFrames && !hasTimelineClips) {
                 await waitForVideoFrame(video);
             }
         }
 
-        setProgress({ status: "finalizing", progress: 60, message: "Generando paleta de colores óptima..." });
+        setProgress({ status: "finalizing", progress: 60, message: "Generating an optimized color palette…" });
 
         await ffmpeg.exec([
             "-f", "image2",
@@ -990,9 +1098,9 @@ async function exportWithFFmpegGif(
             "palette.png",
         ]);
 
-        if (cancellation.cancelled) throw new Error("Exportación cancelada");
+        if (cancellation.cancelled) throw new Error("Export cancelled.");
 
-        setProgress({ status: "finalizing", progress: 78, message: "Sintetizando GIF animado..." });
+        setProgress({ status: "finalizing", progress: 78, message: "Building animated GIF…" });
 
         await ffmpeg.exec([
             "-f", "image2",
@@ -1003,13 +1111,13 @@ async function exportWithFFmpegGif(
             "output.gif",
         ]);
 
-        setProgress({ status: "finalizing", progress: 94, message: "Descargando GIF..." });
+        setProgress({ status: "finalizing", progress: 94, message: "Downloading GIF…" });
 
         const gifData = (await ffmpeg.readFile("output.gif")) as Uint8Array;
         const gifBlob = new Blob([new Uint8Array(gifData)], { type: "image/gif" });
-        downloadBlob(gifBlob, `animation-${width}x${height}.gif`);
+        deliverExport(gifBlob, `animation-${width}x${height}.gif`, settings);
 
-        setProgress({ status: "complete", progress: 100, message: "¡GIF exportado exitosamente!" });
+        setProgress({ status: "complete", progress: 100, message: "GIF exported successfully." });
 
     } finally {
         if (ffmpeg.loaded) {

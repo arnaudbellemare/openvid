@@ -22,12 +22,30 @@ export interface AudioConfig {
     muteOriginalAudio: boolean;
     tracks: AudioTrack[];
     masterVolume: number;
+    enhancement: AudioEnhancementConfig;
 }
+
+export interface AudioEnhancementConfig {
+    enabled: boolean;
+    noiseReduction: boolean;
+    voiceClarity: boolean;
+    loudnessNormalization: boolean;
+    intensity: number;
+}
+
+export const DEFAULT_AUDIO_ENHANCEMENT_CONFIG: AudioEnhancementConfig = {
+    enabled: false,
+    noiseReduction: true,
+    voiceClarity: true,
+    loudnessNormalization: true,
+    intensity: 0.55,
+};
 
 export const DEFAULT_AUDIO_CONFIG: AudioConfig = {
     muteOriginalAudio: false,
     tracks: [],
     masterVolume: 1,
+    enhancement: DEFAULT_AUDIO_ENHANCEMENT_CONFIG,
 };
 
 export const SUPPORTED_AUDIO_FORMATS = [
@@ -61,6 +79,8 @@ export interface AudioMenuProps {
     onAudioUpload: (file: File) => void;
     onUpdateAudioTrack: (trackId: string, updates: Partial<AudioTrack>) => void;
     onDeleteAudioTrack: (trackId: string) => void;
+    enhancement: AudioEnhancementConfig;
+    onEnhancementChange: (updates: Partial<AudioEnhancementConfig>) => void;
 }
 
 export const MIN_FRAGMENT_DURATION = 0.1;

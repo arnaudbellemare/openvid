@@ -467,8 +467,8 @@ export function LayersPanelInner({
                     className={[
                         "group relative flex items-center gap-1.5  h-7 px-2 rounded-md cursor-pointer select-none transition-all duration-100",
                         isSelected
-                            ? "bg-[#00A3FF]/15 text-white"
-                            : "text-neutral-400 hover:bg-white/5 hover:text-neutral-200",
+                            ? "bg-blue-500/10 text-slate-950"
+                            : "text-slate-500 hover:bg-black/[0.04] hover:text-slate-900",
                     ].join(" ")}
                 >
                     {isDropTarget && (
@@ -486,7 +486,7 @@ export function LayersPanelInner({
                 </div>
             );
         },
-        [pointerDrag, isVideoLayerSelected, onVideoLayerSelect, mediaType, t]
+        [pointerDrag, isVideoLayerSelected, onVideoLayerSelect, mediaType, startPointerDrag, t]
     );
 
     const renderLayerRow = useCallback(
@@ -539,8 +539,8 @@ export function LayersPanelInner({
                         isGroupChild ? "pl-5 pr-2" : "px-2",
                         isDraggingThis ? "opacity-30 pointer-events-none" : "",
                         isSelected
-                            ? "bg-[#00A3FF]/15 text-white"
-                            : "text-neutral-400 hover:bg-white/5 hover:text-neutral-200",
+                            ? "bg-blue-500/10 text-slate-950"
+                            : "text-slate-500 hover:bg-black/[0.04] hover:text-slate-900",
                     ].join(" ")}
                 >
                     {isDropTarget && (
@@ -569,7 +569,7 @@ export function LayersPanelInner({
                                     e.stopPropagation();
                                     onToggleVisible(id, !isVisible);
                                 }}
-                                className="flex items-center justify-center w-5 h-5 rounded hover:bg-white/10"
+                                className="flex items-center justify-center w-5 h-5 rounded hover:bg-black/[0.06]"
                                 aria-label={isVisible ? t("layerPanel.tooltips.hide") : t("layerPanel.tooltips.show")}
                             >
                                 <Icon
@@ -586,7 +586,7 @@ export function LayersPanelInner({
                                     e.stopPropagation();
                                     onToggleLock(id, !isLocked);
                                 }}
-                                className="flex items-center justify-center w-5 h-5 rounded hover:bg-white/10"
+                                className="flex items-center justify-center w-5 h-5 rounded hover:bg-black/[0.06]"
                                 aria-label={isLocked ? t("layerPanel.tooltips.unlock") : t("layerPanel.tooltips.lock")}
                             >
                                 <Icon
@@ -646,11 +646,11 @@ export function LayersPanelInner({
 
     if (!isOpen) {
         return (
-            <div className="flex flex-col items-center py-2 px-1 bg-[#111113] border-l border-white/6 gap-1">
+            <div className="flex flex-col items-center py-2 px-1 bg-white/90 border-l border-black/[0.06] gap-1">
                 <TooltipAction label={t("layerPanel.tooltips.showLayers")}>
                     <button
                         onClick={() => setIsOpen(true)}
-                        className="flex items-center justify-center w-6 h-6 rounded hover:bg-white/10 transition-colors text-neutral-500 hover:text-neutral-200"
+                        className="flex items-center justify-center w-6 h-6 rounded hover:bg-black/[0.05] transition-colors text-slate-500 hover:text-slate-950"
                     >
                         <Icon icon="solar:layers-minimalistic-bold" className="size-4.5" />
                     </button>
@@ -664,18 +664,18 @@ export function LayersPanelInner({
 
     return (
         <div
-            className="flex flex-col bg-[#111113] border-l border-white/6 select-none h-full"
+            className="flex flex-col bg-white/88 backdrop-blur-2xl border border-black/[0.07] rounded-2xl shadow-[0_16px_50px_rgba(15,23,42,0.10)] overflow-hidden select-none h-full"
             style={{ width: toolbar ? "auto" : "210px", minWidth: "210px" }}
         >
-            {toolbar && <div className="shrink-0 border-b border-white/6">{toolbar}</div>}
-            <div className="flex items-center justify-between px-3 py-2 border-b border-white/6 shrink-0">
-                <span className="text-[11px] font-semibold text-neutral-300 tracking-wide uppercase">
+            {toolbar && <div className="shrink-0 border-b border-black/[0.06]">{toolbar}</div>}
+            <div className="flex items-center justify-between px-3 py-2 border-b border-black/[0.06] shrink-0">
+                <span className="text-[11px] font-semibold text-slate-500 tracking-wide uppercase">
                     {t("layerPanel.layers")}
                 </span>
                 <TooltipAction label={t("layerPanel.tooltips.hideLayers")}>
                     <button
                         onClick={() => setIsOpen(false)}
-                        className="flex items-center justify-center w-5 h-5 rounded hover:bg-white/10 transition-colors text-neutral-500 hover:text-neutral-200"
+                        className="flex items-center justify-center w-5 h-5 rounded hover:bg-black/[0.05] transition-colors text-slate-500 hover:text-slate-950"
                     >
                         <Icon icon="solar:sidebar-minimalistic-bold" className="size-4.5" />
                     </button>
@@ -758,7 +758,7 @@ export function LayersPanelInner({
                                             }}
                                             data-layer-row={groupKey}
                                             className={[
-                                                "group relative flex items-center gap-1.5 h-7 px-2 rounded-md cursor-pointer select-none transition-all duration-100 text-neutral-400 hover:bg-white/5 hover:text-neutral-200",
+                                                "group relative flex items-center gap-1.5 h-7 px-2 rounded-md cursor-pointer select-none transition-all duration-100 text-slate-500 hover:bg-black/[0.04] hover:text-slate-900",
                                                 isDraggingThisGroup ? "opacity-30 pointer-events-none" : "",
                                                 pointerDrag?.active && pointerDrag.dropTargetGroupId === gid
                                                     ? "ring-1 ring-blue-400 bg-blue-400/10"
@@ -837,7 +837,7 @@ export function LayersPanelInner({
             </div>
 
             {selectedIds.length > 1 && (
-                <div className="shrink-0 border-t border-white/6 px-2 py-1.5 flex items-center gap-1">
+                <div className="shrink-0 border-t border-black/[0.06] px-2 py-1.5 flex items-center gap-1">
                     <span className="flex-1 text-[11px] text-neutral-500">
                         {selectedIds.length} {t("layerPanel.selected")}
                     </span>
@@ -845,7 +845,7 @@ export function LayersPanelInner({
                         <TooltipAction label={t("layerPanel.tooltips.groupSelected")}>
                             <button
                                 onClick={() => onGroup(selectedIds)}
-                                className="flex items-center gap-1 px-1.5 py-0.5 text-[11px] text-neutral-400 hover:text-white hover:bg-white/10 rounded transition-colors"
+                                className="flex items-center gap-1 px-1.5 py-0.5 text-[11px] text-slate-500 hover:text-slate-950 hover:bg-black/[0.05] rounded transition-colors"
                             >
                                 <Icon icon="solar:layers-minimalistic-bold" className="size-4" /> {t("layerPanel.groupAction")}
                             </button>
@@ -855,7 +855,7 @@ export function LayersPanelInner({
                         <TooltipAction label={t("layerPanel.tooltips.ungroup")}>
                             <button
                                 onClick={() => onUngroup(selectedIds)}
-                                className="flex items-center gap-1 px-1.5 py-0.5 text-[11px] text-neutral-400 hover:text-white hover:bg-white/10 rounded transition-colors"
+                                className="flex items-center gap-1 px-1.5 py-0.5 text-[11px] text-slate-500 hover:text-slate-950 hover:bg-black/[0.05] rounded transition-colors"
                             >
                                 <Icon icon="solar:layers-bold" className="size-4" /> {t("layerPanel.ungroupAction")}
                             </button>

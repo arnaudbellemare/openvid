@@ -1,6 +1,7 @@
 import { ZoomFragment } from "./zoom.types";
 import type { AudioTrack, UploadedAudio } from "./audio.types";
 import type { VideoTrackClip } from "./video-track.types";
+import type { CaptionCue } from "./caption.types";
 
 export interface TrimRange {
     start: number;
@@ -37,6 +38,8 @@ export interface TimelineProps {
     selectedAudioTrackId?: string | null;
     onSelectAudioTrack?: (trackId: string | null) => void;
     onUpdateAudioTrack?: (trackId: string, updates: Partial<AudioTrack>) => void;
+    captionCues?: CaptionCue[];
+    onActivateCaptions?: () => void;
     globalSpeed?: number;
      isPlaying?: boolean; 
     onZoomChange?: (zoom: number) => void;

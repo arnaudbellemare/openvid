@@ -1,0 +1,79 @@
+{
+  "framework": "nextjs",
+  "language": "typescript",
+  "styling": {
+    "tailwind": true,
+    "tailwindVersion": "4",
+    "cssModules": false,
+    "styledComponents": false
+  },
+  "shadcn": {
+    "installed": true,
+    "components": [
+      "BrowserPermissionUI",
+      "CanvasContextMenu",
+      "ControlsPopup",
+      "CtxMenuItem",
+      "DetailHeaderMenu",
+      "DeviceCard",
+      "DropImage",
+      "GitHubStars",
+      "LoadingSpinner",
+      "MediaContent",
+      "ProgressiveImg",
+      "RecorderBrand",
+      "RotationGuideLine",
+      "RotationHandleIcon",
+      "SectionToggle",
+      "SidebarTool",
+      "SliderControl",
+      "TabButton",
+      "TickSliderControl",
+      "TrackVolumeSlider",
+      "Viewer3DControlsBridge",
+      "alert",
+      "button",
+      "dropdown-menu",
+      "hover-card",
+      "input",
+      "popover",
+      "select",
+      "toggle",
+      "tooltip-action",
+      "tooltip"
+    ],
+    "config": {
+      "$schema": "https://ui.shadcn.com/schema.json",
+      "style": "new-york",
+      "rsc": true,
+      "tsx": true,
+      "tailwind": {
+        "config": "",
+        "css": "app/globals.css",
+        "baseColor": "neutral",
+        "cssVariables": true,
+        "prefix": ""
+      },
+      "iconLibrary": "lucide",
+      "rtl": false,
+      "aliases": {
+        "components": "@/components",
+        "utils": "@/lib/utils",
+        "ui": "@/components/ui",
+        "lib": "@/lib",
+        "hooks": "@/hooks"
+      },
+      "registries": {}
+    }
+  },
+  "designTokens": {
+    "source": "none",
+    "tokenCount": 0
+  },
+  "paths": {
+    "components": "components",
+    "pages": "app",
+    "public": "public"
+  },
+  "detectedAt": "2026-07-19T07:22:35.228Z"
+}

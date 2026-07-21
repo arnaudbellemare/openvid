@@ -6,7 +6,6 @@ import { saveUploadedVideo } from "@/lib/video-upload-cache";
 import { saveUploadedImage } from "@/lib/image-upload-cache";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import GitHubBadge from "@/components/ui/GitHubStars";
 
 interface HeroProps {
     onVideoUpload?: (file: File) => void;
@@ -115,44 +114,22 @@ export default function Hero({ onVideoUpload, onPhotoUpload }: HeroProps) {
 
     return (
         <>
-            <h1 className="animate-reveal text-5xl md:text-7xl font-semibold text-white tracking-tight mb-6 leading-[1.1] drop-shadow-[1.2px_1.2px_100.2px_rgba(183,203,248,1)]">
-                <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-10 sm:-translate-y-3 flex items-center justify-center gap-4 h-auto transition-all z-10 whitespace-nowrap">
-                    <img
-                        src="/svg/version.svg"
-                        alt=""
-                        aria-hidden="true"
-                        className="h-auto w-16 sm:w-18 shadow-2xl select-none align-middle translate-y-[2px]"
-                    />
-
-                    <div className="flex items-center shadow-2xl h-full mt-1">
-                        <GitHubBadge />
-                    </div>
-                </div>
+            <div className="animate-reveal mb-6 inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 shadow-sm">
+                <span className="size-1.5 rounded-full bg-red-500" />
+                Private by design · edited locally
+            </div>
+            <h1 className="animate-reveal text-5xl md:text-7xl font-semibold text-slate-950 tracking-[-0.055em] mb-6 leading-[1.02]">
                 {t.rich("title", {
                     screen: (chunks) => (
-                        <span className="relative inline-flex items-center">
-                            <span className="sr-only">{chunks}</span>
-                            <img
-                                src="/svg/mockups.svg"
-                                alt=""
-                                aria-hidden="true"
-                                className="inline-block h-[1.6em] w-auto align-middle translate-y-[0.1em] sm:translate-y-[0.3em]"
-                            />
-                            <img
-                                src="/svg/cursor-animate.svg"
-                                className="hidden sm:flex absolute -top-18 sm:-top-25 -right-28 sm:-right-30 h-[4em] w-auto"
-                                alt=""
-                                aria-hidden="true"
-                            />
-                        </span>
+                        <span className="relative inline-block text-blue-600">{chunks}</span>
                     ),
                 })}
                 <br />
-                <span className="text-transparent bg-clip-text bg-linear-to-r from-neutral-200 via-neutral-400 to-[#009CF2]">
+                <span className="text-slate-400">
                     {t("titleHighlight")}
                 </span>
             </h1>
-            <p className="animate-reveal [animation-delay:150ms] text-lg md:text-xl text-neutral-400 max-w-2xl mx-auto mb-10 font-light leading-relaxed">
+            <p className="animate-reveal [animation-delay:150ms] text-lg md:text-xl text-slate-500 max-w-2xl mx-auto mb-10 leading-relaxed">
                 {t("description")}
             </p>
 
@@ -166,8 +143,8 @@ export default function Hero({ onVideoUpload, onPhotoUpload }: HeroProps) {
                         className={`relative flex items-center justify-center px-5 squircle-element border-2 border-dashed cursor-pointer transition-all duration-200 text-sm font-medium w-full h-13 ${isDraggingVideo
                             ? "border-blue-400/70 bg-blue-500/10 text-blue-300 scale-[1.02]"
                             : isUploadingVideo
-                                ? "border-white/20 bg-white/5 text-white/40 cursor-not-allowed"
-                                : "border-white/20 bg-white/5 text-white/90 hover:border-white/40 hover:bg-white/10 hover:text-white/80"
+                                ? "border-black/[0.08] bg-white/60 text-slate-400 cursor-not-allowed"
+                                : "border-black/[0.10] bg-white/80 text-slate-700 shadow-sm hover:border-blue-300 hover:bg-white hover:text-slate-950"
                             }`}
                     >
                         <div className="flex items-center justify-center gap-3 pointer-events-none w-full">
@@ -197,7 +174,7 @@ export default function Hero({ onVideoUpload, onPhotoUpload }: HeroProps) {
 
                                     <div className="flex items-center gap-2">
                                         <span>{t("uploadButton")}</span>
-                                        <span className="text-white/40 text-xs font-mono select-none">
+                                        <span className="text-slate-400 text-xs font-mono select-none">
                                             MP4, WebM, MOV
                                         </span>
                                     </div>
@@ -211,7 +188,7 @@ export default function Hero({ onVideoUpload, onPhotoUpload }: HeroProps) {
                     </div>
                     <Link
                         href="/editor?mode=video"
-                        className="text-[15px] text-white/70 hover:text-white/80 transition-colors underline decoration-white/30 underline-offset-4"
+                        className="text-[15px] text-slate-500 hover:text-slate-950 transition-colors underline decoration-black/20 underline-offset-4"
                     >
                         {t("goToVideoEditor")}
                     </Link>
@@ -234,8 +211,8 @@ export default function Hero({ onVideoUpload, onPhotoUpload }: HeroProps) {
                         className={`relative flex items-center justify-center px-5 squircle-element border-2 border-dashed cursor-pointer transition-all duration-200 text-sm font-medium w-full h-13 ${isDraggingPhoto
                             ? "border-red-400/70 bg-red-500/10 text-red-300 scale-[1.02]"
                             : isUploadingPhoto
-                                ? "border-white/20 bg-white/5 text-white/40 cursor-not-allowed"
-                                : "border-white/20 bg-white/5 text-white/90 hover:border-white/40 hover:bg-white/10 hover:text-white/80"
+                                ? "border-black/[0.08] bg-white/60 text-slate-400 cursor-not-allowed"
+                                : "border-black/[0.10] bg-white/80 text-slate-700 shadow-sm hover:border-blue-300 hover:bg-white hover:text-slate-950"
                             }`}
                     >
                         <div className="flex items-center justify-center gap-3 pointer-events-none w-full">
@@ -270,7 +247,7 @@ export default function Hero({ onVideoUpload, onPhotoUpload }: HeroProps) {
 
                                     <div className="flex items-center gap-2">
                                         <span>{t("uploadPhotoButton")}</span>
-                                        <span className="text-white/40 text-xs font-mono select-none">
+                                        <span className="text-slate-400 text-xs font-mono select-none">
                                             JPG, PNG, WEBP
                                         </span>
                                     </div>
@@ -284,7 +261,7 @@ export default function Hero({ onVideoUpload, onPhotoUpload }: HeroProps) {
                     </div>
                     <Link
                         href="/editor?mode=photo"
-                        className="text-[15px] text-white/70 hover:text-white/80 transition-colors underline decoration-white/30 underline-offset-4"
+                        className="text-[15px] text-slate-500 hover:text-slate-950 transition-colors underline decoration-black/20 underline-offset-4"
                     >
                         {t("goToPhotoEditor")}
                     </Link>

@@ -24,7 +24,6 @@ interface ExportImageDropdownProps {
 interface FormatOption {
     format: ImageExportFormat;
     label: string;
-    description: string;
     icon: string;
     supportsTransparency: boolean;
 }
@@ -42,28 +41,24 @@ const FORMAT_OPTIONS: FormatOption[] = [
     {
         format: "png",
         label: "PNG",
-        description: "Sin pérdida, soporta transparencia",
         icon: "mdi:file-png-box",
         supportsTransparency: true,
     },
     {
         format: "avif",
         label: "AVIF",
-        description: "Mejor compresión moderna",
         icon: "mdi:image-multiple",
         supportsTransparency: true,
     },
     {
         format: "webp",
         label: "WebP",
-        description: "Compresión eficiente",
         icon: "mdi:web",
         supportsTransparency: true,
     },
     {
         format: "jpeg",
         label: "JPEG",
-        description: "Compatible universal",
         icon: "mdi:file-jpg-box",
         supportsTransparency: false,
     },
@@ -96,14 +91,14 @@ export function ExportImageDropdown({
                 {
                     scale: 4,
                     quality: 1,
-                    label: "4K Ultra (4x)",
+                    label: t("quality.ultra4x"),
                     description: `${canvasWidth * 4} × ${canvasHeight * 4}`,
                     icon: "mdi:image-size-select-large",
                 },
                 {
                     scale: 2,
                     quality: 1,
-                    label: "HD Retina (2x)",
+                    label: t("quality.retina2x"),
                     description: `${canvasWidth * 2} × ${canvasHeight * 2}`,
                     icon: "mdi:image-multiple-outline",
                     recommended: true,
@@ -111,7 +106,7 @@ export function ExportImageDropdown({
                 {
                     scale: 1,
                     quality: 1,
-                    label: "Original (1x)",
+                    label: t("quality.original"),
                     description: `${canvasWidth} × ${canvasHeight}`,
                     icon: "mdi:image-outline",
                 },
@@ -123,14 +118,14 @@ export function ExportImageDropdown({
                 {
                     scale: 4,
                     quality: 0.95,
-                    label: "4K Alta Calidad (4x)",
+                    label: t("quality.high4x"),
                     description: `${canvasWidth * 4} × ${canvasHeight * 4} · 95%`,
                     icon: "mdi:image-size-select-large",
                 },
                 {
                     scale: 2,
                     quality: 0.95,
-                    label: "HD Alta Calidad (2x)",
+                    label: t("quality.high2x"),
                     description: `${canvasWidth * 2} × ${canvasHeight * 2} · 95%`,
                     icon: "mdi:image-multiple-outline",
                     recommended: true,
@@ -138,21 +133,21 @@ export function ExportImageDropdown({
                 {
                     scale: 1,
                     quality: 0.95,
-                    label: "Original Alta (1x)",
+                    label: t("quality.originalHigh"),
                     description: `${canvasWidth} × ${canvasHeight} · 95%`,
                     icon: "mdi:image-outline",
                 },
                 {
                     scale: 1,
                     quality: 0.8,
-                    label: "Original Media (1x)",
+                    label: t("quality.originalMedium"),
                     description: `${canvasWidth} × ${canvasHeight} · 80%`,
                     icon: "mdi:image-outline",
                 },
                 {
                     scale: 1,
                     quality: 0.6,
-                    label: "Original Comprimida (1x)",
+                    label: t("quality.originalCompressed"),
                     description: `${canvasWidth} × ${canvasHeight} · 60%`,
                     icon: "mdi:image-outline",
                 },
@@ -160,7 +155,7 @@ export function ExportImageDropdown({
         }
 
         return [];
-    }, [selectedFormat, canvasWidth, canvasHeight]);
+    }, [selectedFormat, canvasWidth, canvasHeight, t]);
 
     const handleExport = useCallback(
         (preset: ExportPreset) => {
@@ -193,14 +188,14 @@ export function ExportImageDropdown({
             >
                 <div className="px-6 py-4 border-b border-white/10 flex justify-between items-center bg-white/3">
                     <span className="text-[11px] font-medium uppercase tracking-[0.15em] text-white/60">
-                        {t("title") || "Formato"}
+                        {t("title")}
                     </span>
                     {isTransparent && (
                         <div className="flex items-center gap-2 px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/20 backdrop-blur-md">
                             <div className="size-1 bg-cyan-400 rounded-full animate-pulse shadow-[0_0_8px_rgba(34,211,238,0.8)]" />
 
                             <span className="text-[9px] font-bold uppercase tracking-wider text-cyan-400/90">
-                                Transparente
+                                {t("transparent")}
                             </span>
                         </div>
                     )}
@@ -218,7 +213,7 @@ export function ExportImageDropdown({
                                 disabled={disabled}
                                 className={`relative flex flex-col items-center gap-2 transition-all duration-300 group ${disabled ? "opacity-20 cursor-not-allowed" : "cursor-pointer"
                                     }`}
-                                aria-label={`${opt.label} format - ${opt.description}`}
+                                aria-label={`${opt.label} — ${t(`formats.${opt.format}`)}`}
                                 aria-pressed={isSelected}
                             >
                                 <div
@@ -273,7 +268,7 @@ export function ExportImageDropdown({
                                         </span>
                                         {preset.recommended && (
                                             <span className="border border-blue-500/30 text-blue-400 text-[9px] px-2 py-0.5 rounded-full font-bold tracking-   ">
-                                                {t("recommended") || "Rec"}
+                                                {t("recommended")}
                                             </span>
                                         )}
                                     </div>
@@ -290,7 +285,7 @@ export function ExportImageDropdown({
                 {showTransparencyWarning && (
                     <div className="p-3 bg-red-500/10 text-center">
                         <p className="text-[9px] uppercase tracking-widest text-red-400 font-bold">
-                            {t("noTransparency") || "Sin Transparencia"}
+                            {t("noTransparency")}
                         </p>
                     </div>
                 )}

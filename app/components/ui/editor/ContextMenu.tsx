@@ -1,6 +1,7 @@
 import CtxMenuItem from "@/components/ui/CtxMenuItem";
 import { ContextMenuProps } from "@/types/layers.types";
 import { useRef, useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 
 export default function ContextMenu({
   x,
@@ -16,6 +17,7 @@ export default function ContextMenu({
   onUngroup,
   onClose,
 }: ContextMenuProps) {
+  const t = useTranslations("contextMenu");
   const menuRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ x, y });
   const isMulti = selectedIds.length > 1;
@@ -41,7 +43,7 @@ export default function ContextMenu({
         <>
           <CtxMenuItem
             icon="qlementine-icons:bring-to-front-16"
-            label="Traer al frente"
+            label={t("bringToFront")}
             onClick={() => {
               onBringToFront();
               onClose();
@@ -49,7 +51,7 @@ export default function ContextMenu({
           />
           <CtxMenuItem
             icon="qlementine-icons:bring-to-back-16"
-            label="Enviar atrás"
+            label={t("sendBackward")}
             onClick={() => {
               onSendToBack();
               onClose();
@@ -58,7 +60,7 @@ export default function ContextMenu({
           <div className="my-1 h-px bg-white/6" />
           <CtxMenuItem
             icon="solar:trash-bin-trash-bold"
-            label="Eliminar capa"
+            label={t("deleteLayer")}
             onClick={() => {
               onDelete();
               onClose();
@@ -73,7 +75,7 @@ export default function ContextMenu({
           {canGroup && onGroup && (
             <CtxMenuItem
               icon="solar:layers-minimalistic-bold"
-              label={`Agrupar (${selectedIds.length})`}
+              label={t("group", { count: selectedIds.length })}
               onClick={() => {
                 onGroup();
                 onClose();
@@ -83,7 +85,7 @@ export default function ContextMenu({
           {canUngroup && onUngroup && (
             <CtxMenuItem
               icon="solar:layers-bold"
-              label="Desagrupar"
+              label={t("ungroup")}
               onClick={() => {
                 onUngroup();
                 onClose();
@@ -93,7 +95,7 @@ export default function ContextMenu({
           {(canGroup || canUngroup) && <div className="my-1 h-px bg-white/6" />}
           <CtxMenuItem
             icon="solar:trash-bin-trash-bold"
-            label={`Eliminar ${selectedIds.length} capas`}
+            label={t("deleteLayers", { count: selectedIds.length })}
             onClick={() => {
               onDeleteSelected();
               onClose();

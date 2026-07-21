@@ -25,7 +25,6 @@ export function ElementsMenu({
     onAddElement,
     selectedElement,
     onUpdateElement,
-    onDeleteElement,
     textTabTrigger = 0,
 }: ExtendedElementsMenuProps) {
     const t = useTranslations("elementsMenu");
@@ -33,7 +32,7 @@ export function ElementsMenu({
     const [mode, setMode] = useState<"text" | "elements" | "uploads">("elements");
     const [shapeColor, setShapeColor] = useState("#FFFFFF");
     const [shapeOpacity, setShapeOpacity] = useState(100);
-    const [textContent, setTextContent] = useState("Texto");
+    const [textContent, setTextContent] = useState(() => t("text.default"));
     const [textFontSize, setTextFontSize] = useState(48);
     const [textColor, setTextColor] = useState("#FFFFFF");
     const [textOpacity, setTextOpacity] = useState(100);
@@ -87,12 +86,12 @@ export function ElementsMenu({
             } else {
                 setShapeColor("#FFFFFF"); setShapeOpacity(100);
                 setImageOpacity(100);
-                setTextContent("Texto"); setTextFontSize(48); setTextColor("#FFFFFF");
+                setTextContent(t("text.default")); setTextFontSize(48); setTextColor("#FFFFFF");
                 setTextOpacity(100); setTextFontFamily("Inter"); setTextFontWeight("bold");
             }
             setTimeout(() => { isSyncing.current = false; }, 0);
         });
-    }, [selectedElement]);
+    }, [selectedElement, t]);
 
     useEffect(() => {
         if (!isSyncing.current && selectedElement?.type === "svg") {
@@ -434,12 +433,15 @@ export function ElementsMenu({
                     <div className="space-y-2">
                         <div className="text-[11px] uppercase tracking-widest text-white/70 font-semibold">{t("text.presets")}</div>
                         <div className="grid grid-cols-2 gap-2">
-                            {TEXT_PRESETS.map((p) => (
+                            {TEXT_PRESETS.map((p, index) => {
+                                const presetKey = ["title", "subtitle", "body", "caption"][index];
+                                return (
                                 <button key={p.label} onClick={() => { setTextFontSize(p.fontSize); setTextFontWeight(p.weight); }} className="bg-white/3 hover:bg-white/[0.07] border border-white/[0.07] squircle-element px-3 py-2.5 text-left transition-all active:scale-[.98]">
-                                    <div className="text-[9px] text-white/40 font-semibold uppercase tracking-wider mb-1.5">{p.label}</div>
-                                    <div className="text-white leading-none truncate" style={{ fontSize: `${p.fontSize / 3}px`, fontWeight: p.weight }}>{p.sample}</div>
+                                    <div className="text-[9px] text-white/40 font-semibold uppercase tracking-wider mb-1.5">{t(`text.presetLabels.${presetKey}.label`)}</div>
+                                    <div className="text-white leading-none truncate" style={{ fontSize: `${p.fontSize / 3}px`, fontWeight: p.weight }}>{t(`text.presetLabels.${presetKey}.sample`)}</div>
                                 </button>
-                            ))}
+                                );
+                            })}
                         </div>
                     </div>
 

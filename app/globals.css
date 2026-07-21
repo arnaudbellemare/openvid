@@ -7,8 +7,8 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", sans-serif;
+  --font-mono: "SFMono-Regular", ui-monospace, "Cascadia Code", "Roboto Mono", monospace;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -234,6 +234,113 @@
 
 button {
   cursor: pointer;
+}
+
+/* Recorder's light desktop material system. Scoped so exported canvases and
+   the public marketing artwork keep their intentional colors. */
+.recorder-shell {
+  color-scheme: light;
+  --recorder-ink: #1d1d1f;
+  --recorder-muted: #667085;
+  --recorder-line: rgba(15, 23, 42, 0.08);
+  --recorder-fill: rgba(15, 23, 42, 0.045);
+  --recorder-blue: #2563eb;
+}
+
+.recorder-inspector [class*="text-white"],
+.recorder-tools [class*="text-white"],
+.recorder-player-controls [class*="text-zinc"],
+.recorder-topbar [class*="text-white"],
+.recorder-timeline [class*="text-zinc"] {
+  color: var(--recorder-muted) !important;
+}
+
+.recorder-inspector h1,
+.recorder-inspector h2,
+.recorder-inspector h3,
+.recorder-inspector [class*="font-medium"],
+.recorder-tools button[aria-pressed="true"],
+.recorder-player-controls button:hover,
+.recorder-topbar a:hover {
+  color: var(--recorder-ink) !important;
+}
+
+.recorder-inspector [class*="border-white"],
+.recorder-tools [class*="border-white"],
+.recorder-player-controls [class*="border-white"],
+.recorder-topbar [class*="border-white"],
+.recorder-timeline [class*="border-white"] {
+  border-color: var(--recorder-line) !important;
+}
+
+.recorder-inspector [class*="bg-[#09090B]"],
+.recorder-inspector [class*="bg-[#0e0e12]"],
+.recorder-inspector [class*="bg-black/"],
+.recorder-inspector select,
+.recorder-inspector input,
+.recorder-inspector textarea {
+  background-color: rgba(248, 250, 252, 0.9) !important;
+  color: var(--recorder-ink) !important;
+}
+
+.recorder-inspector button,
+.recorder-tools button,
+.recorder-player-controls button,
+.recorder-topbar button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Filled actions follow the dark-to-light compatibility mappings above, so
+   restore their intended label contrast explicitly. */
+.recorder-shell button[class*="bg-blue-"][class*="text-white"],
+.recorder-shell button[class*="bg-red-"][class*="text-white"],
+.recorder-shell button[class*="bg-slate-"][class*="text-white"],
+.recorder-shell a[class*="bg-blue-"][class*="text-white"] {
+  color: #fff !important;
+}
+
+.recorder-inspector button:active,
+.recorder-tools button:active,
+.recorder-player-controls button:active,
+.recorder-topbar button:active {
+  transform: scale(0.97);
+}
+
+.recorder-inspector :focus-visible,
+.recorder-tools :focus-visible,
+.recorder-player-controls :focus-visible,
+.recorder-topbar :focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--recorder-blue) 72%, white);
+  outline-offset: 2px;
+}
+
+.recorder-tools .custom-scrollbar::-webkit-scrollbar-thumb,
+.recorder-inspector .custom-scrollbar::-webkit-scrollbar-thumb,
+.recorder-timeline .custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.18);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .recorder-inspector,
+  .recorder-tools aside,
+  .recorder-player-controls,
+  .recorder-topbar {
+    background: #fff !important;
+    backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recorder-shell *,
+  .recorder-shell *::before,
+  .recorder-shell *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.12s !important;
+  }
 }
 
 .bg-gradient-primary {

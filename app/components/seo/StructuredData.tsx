@@ -63,11 +63,11 @@ export function StructuredData({ data }: StructuredDataProps) {
 }
 
 export function generateWebAppSchema(locale: 'es' | 'en' | 'ru' | 'ko'): WebApplicationSchema {
-  const baseUrl = 'https://openvid.dev';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
   const content = {
     es: {
-      name: 'openvid - Editor de Video Online',
+      name: 'Recorder - Editor de Video Online',
       description: 'Editor de video online gratuito con IA. Graba pantalla, añade zooms cinemáticos, mockups profesionales y exporta en HD sin marca de agua.',
       features: [
         'Grabación de pantalla HD',
@@ -79,7 +79,7 @@ export function generateWebAppSchema(locale: 'es' | 'en' | 'ru' | 'ko'): WebAppl
       ],
     },
     en: {
-      name: 'openvid - Online Video Editor',
+      name: 'Recorder - Online Video Editor',
       description: 'Free AI-powered online video editor. Screen recorder, cinematic zooms, professional mockups, and HD export without watermark.',
       features: [
         'HD screen recording',
@@ -91,7 +91,7 @@ export function generateWebAppSchema(locale: 'es' | 'en' | 'ru' | 'ko'): WebAppl
       ],
     },
     ru: {
-      name: 'openvid - Online Video Editor',
+      name: 'Recorder - Online Video Editor',
       description: 'Бесплатный онлайн-видеоредактор на базе ИИ. Запись экрана, кинематографичное приближение, профессиональные мокапы и экспорт в HD без водяных знаков.',
       features: [
         'Запись экрана в HD',
@@ -103,7 +103,7 @@ export function generateWebAppSchema(locale: 'es' | 'en' | 'ru' | 'ko'): WebAppl
       ],
     },
     ko: {
-      name: 'openvid - 온라인 동영상 에디터',
+      name: 'Recorder - 온라인 동영상 에디터',
       description: '무료 AI 기반 온라인 동영상 에디터. 화면을 녹화하고 시네마틱 줌, 전문 목업을 추가해 워터마크 없이 HD로 내보내세요.',
       features: [
         'HD 화면 녹화',
@@ -131,7 +131,7 @@ export function generateWebAppSchema(locale: 'es' | 'en' | 'ru' | 'ko'): WebAppl
     },
     description,
     url: baseUrl,
-    image: `${baseUrl}/images/metadata/preview-openvid.jpg`,
+    image: `${baseUrl}/images/pages/demo-hero-poster2.webp`,
     author: {
       '@type': 'Person',
       name: 'Cristian Olivera',
@@ -142,14 +142,15 @@ export function generateWebAppSchema(locale: 'es' | 'en' | 'ru' | 'ko'): WebAppl
 }
 
 export function generateOrganizationSchema(): OrganizationSchema {
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+
   return {
     '@context': 'https://schema.org',
     '@type': 'Organization',
-    name: 'openvid',
-    url: 'https://openvid.dev',
-    logo: 'https://openvid.dev/images/metadata/favicon.svg',
+    name: 'Recorder',
+    url: baseUrl,
+    logo: `${baseUrl}/images/metadata/favicon.svg`,
     sameAs: [
-      'https://x.com/openvid',
       'https://github.com/CristianOlivera1/openvid',
     ],
     contactPoint: {

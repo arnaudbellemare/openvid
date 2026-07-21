@@ -24,17 +24,17 @@ function generateImageItems(
 
 // Pinned SVG elements shown directly
 export const PINNED_SVG_ITEMS = [
-    { id: "rectangle", name: "Rectángulo", icon: "ph:rectangle-bold" },
-    { id: "circle", name: "Círculo", icon: "ph:circle-bold" },
-    { id: "triangle", name: "Triángulo", icon: "ph:triangle-bold" },
-    { id: "arrow-right", name: "Derecha", icon: "ph:arrow-right-bold" },
-    { id: "star", name: "Estrella", icon: "ph:star-bold" },
-    { id: "heart", name: "Corazón", icon: "ph:heart-bold" },
-    { id: "splash", name: "Salpicadura" },
-    { id: "scribble", name: "Garabato" },
+    { id: "rectangle", name: "Rectangle", icon: "ph:rectangle-bold" },
+    { id: "circle", name: "Circle", icon: "ph:circle-bold" },
+    { id: "triangle", name: "Triangle", icon: "ph:triangle-bold" },
+    { id: "arrow-right", name: "Right arrow", icon: "ph:arrow-right-bold" },
+    { id: "star", name: "Star", icon: "ph:star-bold" },
+    { id: "heart", name: "Heart", icon: "ph:heart-bold" },
+    { id: "splash", name: "Splash" },
+    { id: "scribble", name: "Scribble" },
     { id: "blob", name: "Blob", icon: "tabler:blob-filled" },
     { id: "blob-outline", name: "Blob outline", icon: "tabler:blob" },
-    { id: "chat", name: "Bocadillo", icon: "ph:chat-circle-bold" },
+    { id: "chat", name: "Speech bubble", icon: "ph:chat-circle-bold" },
 ];
 
 // Pinned image elements shown directly
@@ -73,42 +73,42 @@ export const PINNED_IMAGE_ITEMS = [
 export const SVG_CATEGORIES: SvgCategory[] = [
     {
         id: "shapes",
-        title: "Básicas",
+        title: "Basic shapes",
         items: [
-            { id: "rectangle", name: "Rectángulo", icon: "ph:rectangle-bold" },
-            { id: "circle", name: "Círculo", icon: "ph:circle-bold" },
-            { id: "triangle", name: "Triángulo", icon: "ph:triangle-bold" },
-            { id: "hexagon", name: "Hexágono", icon: "ph:hexagon-bold" },
-            { id: "diamond", name: "Rombo", icon: "ph:diamond-bold" },
-            { id: "square", name: "Cuadrado", icon: "ph:square-bold" },
+            { id: "rectangle", name: "Rectangle", icon: "ph:rectangle-bold" },
+            { id: "circle", name: "Circle", icon: "ph:circle-bold" },
+            { id: "triangle", name: "Triangle", icon: "ph:triangle-bold" },
+            { id: "hexagon", name: "Hexagon", icon: "ph:hexagon-bold" },
+            { id: "diamond", name: "Diamond", icon: "ph:diamond-bold" },
+            { id: "square", name: "Square", icon: "ph:square-bold" },
             { id: "blob", name: "Blob", icon: "tabler:blob-filled" },
             { id: "blob-outline", name: "Blob outline", icon: "tabler:blob" },
         ]
     },
     {
         id: "arrows",
-        title: "Flechas",
+        title: "Arrows",
         items: [
-            { id: "arrow-right", name: "Derecha", icon: "ph:arrow-right-bold" },
-            { id: "arrow-left", name: "Izquierda", icon: "ph:arrow-left-bold" },
-            { id: "arrow-double", name: "Doble", icon: "ph:arrows-left-right-bold" },
-            { id: "arrow-curve", name: "Curva", icon: "ph:arrow-u-up-left-bold" },
+            { id: "arrow-right", name: "Right", icon: "ph:arrow-right-bold" },
+            { id: "arrow-left", name: "Left", icon: "ph:arrow-left-bold" },
+            { id: "arrow-double", name: "Double", icon: "ph:arrows-left-right-bold" },
+            { id: "arrow-curve", name: "Curve", icon: "ph:arrow-u-up-left-bold" },
             { id: "arrow-diagonal", name: "Diagonal", icon: "ph:arrow-up-right-bold" },
-            { id: "arrow-bend", name: "Ángulo", icon: "ph:arrow-bend-up-right-bold" },
-            { id: "scribble", name: "Garabato" }
+            { id: "arrow-bend", name: "Bent", icon: "ph:arrow-bend-up-right-bold" },
+            { id: "scribble", name: "Scribble" }
         ]
     },
     {
         id: "decorative",
-        title: "Decorativas",
+        title: "Decorative",
         items: [
-            { id: "star", name: "Estrella", icon: "ph:star-bold" },
-            { id: "heart", name: "Corazón", icon: "ph:heart-bold" },
-            { id: "lightning", name: "Rayo", icon: "ph:lightning-bold" },
-            { id: "chat", name: "Bocadillo", icon: "ph:chat-circle-bold" },
-            { id: "seal", name: "Sello", icon: "ph:seal-bold" },
-            { id: "drop", name: "Gota", icon: "ph:drop-bold" },
-            { id: "splash", name: "Salpicadura" },
+            { id: "star", name: "Star", icon: "ph:star-bold" },
+            { id: "heart", name: "Heart", icon: "ph:heart-bold" },
+            { id: "lightning", name: "Lightning", icon: "ph:lightning-bold" },
+            { id: "chat", name: "Speech bubble", icon: "ph:chat-circle-bold" },
+            { id: "seal", name: "Seal", icon: "ph:seal-bold" },
+            { id: "drop", name: "Drop", icon: "ph:drop-bold" },
+            { id: "splash", name: "Splash" },
         ]
     }
 ];
@@ -116,14 +116,14 @@ export const SVG_CATEGORIES: SvgCategory[] = [
 export const IMAGE_CATEGORIES: ImageCategory[] = [
     {
         id: "overlays",
-        title: "Superposiciones",
+        title: "Overlays",
         items: [
             ...generateImageItems("overlays", "overlay", 15)
         ]
     },
     {
         id: "assets",
-        title: "Recursos",
+        title: "Assets",
         items: [
             ...generateImageItems("assets", "asset", 7)
         ]

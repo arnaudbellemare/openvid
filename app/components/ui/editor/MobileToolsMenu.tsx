@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Icon } from "@iconify/react";
 import * as Dialog from "@radix-ui/react-dialog";
+import { useTranslations } from "next-intl";
 import type { Tool } from "@/types";
 
 interface MobileToolsMenuProps {
@@ -20,6 +21,7 @@ export function MobileToolsMenu({
     isUploading = false,
     onOpenToolPanel
 }: MobileToolsMenuProps) {
+    const t = useTranslations("mobileToolsMenu");
     const [isOpen, setIsOpen] = useState(false);
 
     const handleToolChange = (tool: Tool) => {
@@ -43,8 +45,8 @@ export function MobileToolsMenu({
         <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
             <Dialog.Trigger asChild>
                 <button
-                    className="fixed bottom-4 left-4 z-50 size-7 rounded-full shadow-lg shadow-blue-500/50 bg-gradient-primary flex items-center justify-center hover:scale-105 transition-transform active:scale-95 lg:hidden"
-                    aria-label="Abrir menú de herramientas"
+                    className="fixed bottom-4 left-4 z-50 size-11 rounded-full shadow-lg shadow-blue-500/50 bg-gradient-primary flex items-center justify-center hover:scale-105 transition-transform active:scale-95 lg:hidden"
+                    aria-label={t("open")}
                 >
                     <Icon icon="solar:widget-2-bold-duotone" width="14" className="text-white" aria-hidden="true" />
                 </button>
@@ -53,16 +55,17 @@ export function MobileToolsMenu({
             <Dialog.Portal>
                 <Dialog.Overlay className="fixed inset-0 bg-black/80 backdrop-blur-sm z-100 animate-in fade-in duration-200" />
                 <Dialog.Content className="fixed bottom-0 left-0 right-0 bg-[#1a1a1d] border-t border-white/10 rounded-t-2xl z-101 p-6 animate-in slide-in-from-bottom duration-300 max-h-[80vh] overflow-y-auto">
+                    <Dialog.Description className="sr-only">{t("description")}</Dialog.Description>
                     <div className="flex items-center justify-between mb-6">
-                        <Dialog.Title className="text-lg font-semibold text-white" id="tools-dialog-title">
-                            Herramientas
+                        <Dialog.Title className="text-lg font-semibold text-white">
+                            {t("title")}
                         </Dialog.Title>
                         <Dialog.Close asChild>
                             <button
                                 className="h-8 w-8 rounded-full hover:bg-white/10 flex items-center justify-center transition-colors"
-                                aria-label="Cerrar"
+                                aria-label={t("close")}
                             >
-                                <Icon icon="mdi:close" width="20" className="text-white/70" />
+                                <Icon icon="mdi:close" width="20" className="text-white/70" aria-hidden="true" />
                             </button>
                         </Dialog.Close>
                     </div>
@@ -71,7 +74,7 @@ export function MobileToolsMenu({
                         <button
                             onClick={() => handleToolChange("screenshot")}
                             className="flex items-center justify-center p-4 squircle-element transition-all duration-200 group relative flex-col gap-1"
-                            aria-label="Fondo"
+                            aria-label={t("background")}
                             aria-pressed={activeTool === "screenshot"}
                             style={activeTool === "screenshot" ? {
                                 background: 'radial-gradient(circle at 50% 0%, #555555 0%, #454545 64%)',
@@ -91,7 +94,7 @@ export function MobileToolsMenu({
                             </div>
 
                             <span className={`text-sm font-medium transition-colors ${activeTool === "screenshot" ? "text-white" : "text-white/40"}`}>
-                                Fondo
+                                {t("background")}
                             </span>
 
                             {activeTool === "screenshot" && (
@@ -102,7 +105,7 @@ export function MobileToolsMenu({
                         <button
                             onClick={() => handleToolChange("elements")}
                             className="flex items-center justify-center p-4 squircle-element transition-all duration-200 group relative flex-col gap-1 active:scale-95"
-                            aria-label="Elementos"
+                            aria-label={t("elements")}
                             aria-pressed={activeTool === "elements"}
                             style={activeTool === "elements" ? {
                                 background: 'radial-gradient(circle at 50% 0%, #555555 0%, #454545 64%)',
@@ -119,7 +122,7 @@ export function MobileToolsMenu({
                                 </svg>
                             </div>
                             <span className={`text-sm font-medium transition-colors ${activeTool === "elements" ? "text-white" : "text-white/40"}`}>
-                                Elementos
+                                {t("elements")}
                             </span>
                             {activeTool === "elements" && (
                                 <div className="absolute left-2 w-20 h-5 top-1/4 -translate-y-1/2 size-3 bg-white rounded-full blur-[14px] rotate-45 opacity-50 pointer-events-none" />
@@ -127,9 +130,38 @@ export function MobileToolsMenu({
                         </button>
 
                         <button
+                            onClick={() => handleToolChange("titles")}
+                            className="flex items-center justify-center p-4 squircle-element transition-all duration-200 group relative flex-col gap-1 active:scale-95"
+                            aria-label={t("titles")}
+                            aria-pressed={activeTool === "titles"}
+                            style={activeTool === "titles" ? {
+                                background: 'radial-gradient(circle at 50% 0%, #555555 0%, #454545 64%)',
+                                boxShadow: 'inset 0 1.01rem 0.2rem -1rem #fff, 0 0 0 1px #fff4, 0 4px 4px 0 #0004, 0 0 0 1px #333',
+                            } : {
+                                background: 'rgba(255, 255, 255, 0.05)',
+                                border: '1px solid rgba(255, 255, 255, 0.1)'
+                            }}
+                        >
+                            <div className={`transition-transform duration-300 ${activeTool === "titles" ? "scale-110" : "group-hover:scale-105"}`}>
+                                <Icon
+                                    icon="solar:text-square-bold-duotone"
+                                    width="24"
+                                    className={activeTool === "titles" ? "text-white" : "text-white/70"}
+                                    aria-hidden="true"
+                                />
+                            </div>
+                            <span className={`text-sm font-medium transition-colors ${activeTool === "titles" ? "text-white" : "text-white/40"}`}>
+                                {t("titles")}
+                            </span>
+                            {activeTool === "titles" && (
+                                <div className="absolute left-2 w-20 h-5 top-1/4 -translate-y-1/2 size-3 bg-white rounded-full blur-[14px] rotate-45 opacity-50 pointer-events-none" />
+                            )}
+                        </button>
+
+                        <button
                             onClick={() => handleToolChange("audio")}
                             className="flex items-center justify-center p-4 squircle-element transition-all duration-200 group relative flex-col gap-1 active:scale-95"
-                            aria-label="Audio"
+                            aria-label={t("audio")}
                             aria-pressed={activeTool === "audio"}
                             style={activeTool === "audio" ? {
                                 background: 'radial-gradient(circle at 50% 0%, #555555 0%, #454545 64%)',
@@ -143,7 +175,7 @@ export function MobileToolsMenu({
                                 <Icon icon="mdi:volume-high" width="24" className={activeTool === "audio" ? "text-white" : "text-white/70"} aria-hidden="true" />
                             </div>
                             <span className={`text-sm font-medium transition-colors ${activeTool === "audio" ? "text-white" : "text-white/40"}`}>
-                                Audio
+                                {t("audio")}
                             </span>
                             {activeTool === "audio" && (
                                 <div className="absolute left-2 w-20 h-5 top-1/4 -translate-y-1/2 size-3 bg-white rounded-full blur-[14px] rotate-45 opacity-50 pointer-events-none" />
@@ -153,6 +185,8 @@ export function MobileToolsMenu({
                         <button
                             onClick={() => handleToolChange("zoom")}
                             className="flex items-center justify-center p-4 squircle-element transition-all duration-200 group relative flex-col gap-1 active:scale-95"
+                            aria-label={t("zoom")}
+                            aria-pressed={activeTool === "zoom"}
                             style={activeTool === "zoom" ? {
                                 background: 'radial-gradient(circle at 50% 0%, #555555 0%, #454545 64%)',
                                 boxShadow: 'inset 0 1.01rem 0.2rem -1rem #fff, 0 0 0 1px #fff4, 0 4px 4px 0 #0004, 0 0 0 1px #333',
@@ -162,10 +196,10 @@ export function MobileToolsMenu({
                             }}
                         >
                             <div className={`transition-transform duration-300 ${activeTool === "zoom" ? "scale-110" : "group-hover:scale-105"}`}>
-                                <Icon icon="iconamoon:zoom-in-bold" width="24" className={activeTool === "zoom" ? "text-white" : "text-white/70"} />
+                                <Icon icon="iconamoon:zoom-in-bold" width="24" className={activeTool === "zoom" ? "text-white" : "text-white/70"} aria-hidden="true" />
                             </div>
                             <span className={`text-sm font-medium transition-colors ${activeTool === "zoom" ? "text-white" : "text-white/40"}`}>
-                                Zoom
+                                {t("zoom")}
                             </span>
                             {activeTool === "zoom" && (
                                 <div className="absolute left-2 w-20 h-5 top-1/4 -translate-y-1/2 size-3 bg-white rounded-full blur-[14px] rotate-45 opacity-50 pointer-events-none" />
@@ -175,6 +209,8 @@ export function MobileToolsMenu({
                         <button
                             onClick={() => handleToolChange("mockup")}
                             className="flex items-center justify-center p-4 squircle-element transition-all duration-200 group relative flex-col gap-1 active:scale-95"
+                            aria-label={t("mockup")}
+                            aria-pressed={activeTool === "mockup"}
                             style={activeTool === "mockup" ? {
                                 background: 'radial-gradient(circle at 50% 0%, #555555 0%, #454545 64%)',
                                 boxShadow: 'inset 0 1.01rem 0.2rem -1rem #fff, 0 0 0 1px #fff4, 0 4px 4px 0 #0004, 0 0 0 1px #333',
@@ -184,10 +220,10 @@ export function MobileToolsMenu({
                             }}
                         >
                             <div className={`transition-transform duration-300 ${activeTool === "mockup" ? "scale-110" : "group-hover:scale-105"}`}>
-                                <Icon icon="hugeicons:ai-browser" width="24" className={activeTool === "mockup" ? "text-white" : "text-white/70"} />
+                                <Icon icon="hugeicons:ai-browser" width="24" className={activeTool === "mockup" ? "text-white" : "text-white/70"} aria-hidden="true" />
                             </div>
                             <span className={`text-sm font-medium transition-colors ${activeTool === "mockup" ? "text-white" : "text-white/40"}`}>
-                                Mockup
+                                {t("mockup")}
                             </span>
                             {activeTool === "mockup" && (
                                 <div className="absolute left-2 w-20 h-5 top-1/4 -translate-y-1/2 size-3 bg-white rounded-full blur-[14px] rotate-45 opacity-50 pointer-events-none" />
@@ -208,11 +244,12 @@ export function MobileToolsMenu({
                                     icon={isUploading ? "svg-spinners:ring-resize" : "solar:cloud-upload-bold-duotone"}
                                     width="24"
                                     className="text-white"
+                                    aria-hidden="true"
                                 />
                             </div>
 
                             <span className="text-sm font-medium text-white/70 group-hover:text-white transition-colors">
-                                {isUploading ? "Subiendo..." : "Subir video"}
+                                {isUploading ? t("uploading") : t("uploadVideo")}
                             </span>
 
                             {!isUploading && (
@@ -222,7 +259,7 @@ export function MobileToolsMenu({
                             <input
                                 type="file"
                                 accept="video/mp4,video/webm,video/quicktime,video/x-matroska"
-                                className="hidden"
+                                className="sr-only"
                                 onChange={handleFileChange}
                                 disabled={isUploading}
                             />

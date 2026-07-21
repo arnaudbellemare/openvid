@@ -6,16 +6,16 @@ export default function FeaturesGrid() {
   const t = useTranslations("featuresGrid");
 
   return (
-    <section className="w-full pt-24 pb-50 bg-black" aria-label={t("ariaLabel")}>
+    <section className="w-full bg-[#f7f7f5] pb-40 pt-24" aria-label={t("ariaLabel")}>
       <div className="max-w-7xl mx-auto px-6 lg:px-8">
         <div className="max-w-2xl mb-16">
-          <h2 className="text-4xl sm:text-5xl font-semibold tracking-tight text-white mb-6">
+          <h2 className="mb-6 text-4xl font-semibold tracking-[-0.045em] text-slate-950 sm:text-5xl">
             {t("titleLine1")} <br className="hidden sm:block" />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-neutral-300 to-neutral-600">
+            <span className="text-slate-400">
               {t("titleLine2")}
             </span>
           </h2>
-          <p className="text-xl text-neutral-400 font-light leading-relaxed max-w-xl">
+          <p className="max-w-xl text-xl leading-relaxed text-slate-500">
             {t("description")}
           </p>
         </div>

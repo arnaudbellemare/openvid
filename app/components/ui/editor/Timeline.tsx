@@ -28,7 +28,6 @@ export function Timeline({
     selectedVideoClipId,
     onSelectVideoClip,
     onUpdateVideoClip,
-    onDeleteVideoClip,
     zoomFragments = [],
     selectedZoomFragmentId,
     onSelectZoomFragment,
@@ -40,9 +39,10 @@ export function Timeline({
     selectedAudioTrackId,
     onSelectAudioTrack,
     onUpdateAudioTrack,
+    captionCues = [],
+    onActivateCaptions,
     globalSpeed = 1,
     isPlaying = false,
-    onZoomChange,
 }: TimelineProps) {
     const t = useTranslations("timeline");
     const trackRef = useRef<HTMLDivElement>(null);
@@ -52,7 +52,7 @@ export function Timeline({
     const [isDraggingTrim, setIsDraggingTrim] = useState<'start' | 'end' | null>(null);
     const [draggingFragmentId, setDraggingFragmentId] = useState<string | null>(null);
     const [hoveredFragmentId, setHoveredFragmentId] = useState<string | null>(null);
-    const [isDraggingVideoClip, setIsDraggingVideoClip] = useState(false);
+    const [, setIsDraggingVideoClip] = useState(false);
     const pendingSeekRef = useRef<number | null>(null);
     const rafIdRef = useRef<number | null>(null);
     const isSeekingRef = useRef<boolean>(false);
@@ -361,10 +361,10 @@ export function Timeline({
     }, [ghostState]);
 
     return (
-        <div ref={containerRef} className="flex flex-col w-full pr-2">
-            <div className="h-38 shrink-0 bg-[#0D0D11] border-t border-white/10 flex flex-col font-mono text-[11px]">
+        <div ref={containerRef} className="recorder-timeline flex flex-col w-full bg-white pr-2">
+            <div className="shrink-0 bg-[#f8f9fb] border-t border-black/[0.06] flex flex-col font-mono text-[11px]" style={{ height: 132 + (captionCues.length > 0 ? 40 : 0) + (audioTracks.length > 0 ? 55 : 0) }}>
                 <div className="flex-1 flex flex-col relative overflow-hidden">
-                    <LabelSidebar audioTracksCount={audioTracks.length} />
+                    <LabelSidebar audioTracksCount={audioTracks.length} hasCaptionTrack={captionCues.length > 0} />
 
                     <div
                         ref={trackRef}
@@ -411,7 +411,7 @@ export function Timeline({
                             </motion.div>
 
                             <div
-                                className="h-[22px] border-b border-white/10 relative shrink-0 cursor-pointer bg-zinc-900/40 select-none overflow-hidden"
+                                className="h-[22px] border-b border-black/[0.06] relative shrink-0 cursor-pointer bg-[#f2f4f7] select-none overflow-hidden"
                                 onClick={handleTrackClick}
                             >
                                 <div
@@ -431,7 +431,7 @@ export function Timeline({
                                             style={{
                                                 left: marker.position,
                                                 transform: i === 0 ? 'translateX(0)' : i === timeMarkers.length - 1 ? 'translateX(-100%)' : 'translateX(-50%)',
-                                                textShadow: '0 0 2px #0D0D11, 0 0 4px #0D0D11'
+                                                textShadow: '0 1px 0 rgba(255,255,255,0.8)'
                                             }}
                                         >
                                             {formatTime(marker.time)}
@@ -443,7 +443,7 @@ export function Timeline({
                             <div className="flex-1 flex flex-col min-h-max" onClick={handleTrackClick}>
 
                                 <div className="flex-1 min-h-[55px] shrink-0 flex items-center py-0.5 relative">
-                                    <div className="h-full w-full rounded-md flex items-center relative bg-[#0a1510] border border-white/5">
+                                    <div className="h-full w-full rounded-lg flex items-center relative bg-emerald-50/70 border border-emerald-200/70">
                                         {videoClips.length > 0 ? (
                                             <>
                                                 {videoClips.map((clip) => (
@@ -455,11 +455,9 @@ export function Timeline({
                                                         totalDuration={scaledDuration}
                                                         speed={speed}
                                                         otherClips={videoClips.filter(c => c.id !== clip.id)}
-                                                        currentTime={currentTime}
                                                         playheadX={playheadX}
                                                         onSelect={() => onSelectVideoClip?.(clip.id)}
                                                         onUpdate={(updates) => onUpdateVideoClip?.(clip.id, updates)}
-                                                        onDelete={() => onDeleteVideoClip?.(clip.id)}
                                                         onDragStateChange={setIsDraggingVideoClip}
                                                         zoomLevel={zoomLevel}
                                                     />
@@ -468,13 +466,13 @@ export function Timeline({
                                         ) : (
                                             <>
                                                 {trimRange.start > 0 && (
-                                                    <motion.div className="absolute left-0 top-0 bottom-0 bg-black/60 rounded-l-md z-10" style={{ width: trimOverlayLeftWidth }} />
+                                                    <motion.div className="absolute left-0 top-0 bottom-0 bg-slate-400/25 rounded-l-md z-10" style={{ width: trimOverlayLeftWidth }} />
                                                 )}
                                                 {trimRange.end < validDuration && (
-                                                    <motion.div className="absolute right-0 top-0 bottom-0 bg-black/60 rounded-r-md z-10" style={{ left: trimOverlayRightLeft, width: trimOverlayRightWidth }} />
+                                                    <motion.div className="absolute right-0 top-0 bottom-0 bg-slate-400/25 rounded-r-md z-10" style={{ left: trimOverlayRightLeft, width: trimOverlayRightWidth }} />
                                                 )}
                                                 <motion.div
-                                                    className="absolute top-0 bottom-0 rounded-md border border-[#34A853]/40 bg-[#182e20] overflow-hidden"
+                                                    className="absolute top-0 bottom-0 rounded-md border border-emerald-400/45 bg-emerald-100/80 overflow-hidden"
                                                     style={{ left: clipLeftMotion, width: clipWidthMotion }}
                                                 >
                                                     <div className="absolute inset-0 flex items-center overflow-hidden">
@@ -484,8 +482,8 @@ export function Timeline({
                                                                     key={i}
                                                                     className="h-full flex-1 border-r border-[#34A853]/10 last:border-r-0"
                                                                     style={{
-                                                                        background: 'linear-gradient(to top, rgba(0, 0, 0, 0) 0%, rgba(20, 80, 40, 0.1) 50%, rgba(52, 168, 83, 0.1) 100%)',
-                                                                        boxShadow: 'inset 0px 1px 0px rgba(255, 255, 255, 0.05)'
+                                                                        background: 'linear-gradient(to top, rgba(16, 185, 129, 0.02) 0%, rgba(16, 185, 129, 0.10) 100%)',
+                                                                        boxShadow: 'inset 0px 1px 0px rgba(255, 255, 255, 0.7)'
                                                                     }}
                                                                 />
                                                             ))}
@@ -495,12 +493,12 @@ export function Timeline({
                                                         className="absolute top-0 bottom-0 -left-px border-r-2 border-[#4ade80]"
                                                         style={{
                                                             width: progressWidth,
-                                                            background: `linear-gradient(to bottom, rgba(52, 168, 83, 0.9) 0%, rgba(34, 139, 34, 1) 50%, rgba(20, 80, 40, 1) 100%)`,
-                                                            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.2)'
+                                                            background: `linear-gradient(to bottom, rgba(52, 211, 153, 0.70), rgba(16, 185, 129, 0.80))`,
+                                                            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.5)'
                                                         }}
                                                     />
                                                     <motion.span
-                                                        className="flex items-center justify-center gap-2 text-emerald-400 text-[11px] font-medium ml-3 relative z-10 drop-shadow-sm h-full"
+                                                        className="flex items-center justify-center gap-2 text-emerald-800 text-[11px] font-medium ml-3 relative z-10 h-full"
                                                     >
                                                         {trimmedDurationLabel}
                                                     </motion.span>
@@ -629,6 +627,26 @@ export function Timeline({
                                         )}
                                     </div>
                                 </div>
+
+                                {captionCues.length > 0 && (
+                                    <div className="h-10 shrink-0 w-full border-t border-black/[0.06] bg-violet-50/50 relative overflow-hidden">
+                                        {captionCues.map((cue) => (
+                                            <button
+                                                key={cue.id}
+                                                type="button"
+                                                onClick={(event) => { event.stopPropagation(); onSeek(cue.startTime); onActivateCaptions?.(); }}
+                                                className="absolute top-1 bottom-1 overflow-hidden rounded border border-violet-300/70 bg-violet-100 px-2 text-left text-[9px] text-violet-800 hover:border-violet-400 hover:bg-violet-200/80"
+                                                style={{
+                                                    left: `${scaledDuration > 0 ? (cue.startTime / scaledDuration) * contentWidth : 0}px`,
+                                                    width: `${scaledDuration > 0 ? Math.max(6, ((cue.endTime - cue.startTime) / scaledDuration) * contentWidth) : 0}px`,
+                                                }}
+                                                title={`${formatTime(cue.startTime)} — ${cue.text}`}
+                                            >
+                                                <span className="block truncate">{cue.text}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
 
                                 {audioTracks.length > 0 && (
                                     <div className="h-[55px] shrink-0 w-full flex items-center relative">

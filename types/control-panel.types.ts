@@ -3,9 +3,13 @@ import { BackgroundColorConfig } from "./background.types";
 import { ZoomFragment } from "./zoom.types";
 import { MockupConfig, MenuPage } from "./mockup.types";
 import type { CanvasElement } from "./canvas-elements.types";
-import type { UploadedAudio, AudioTrack } from "./audio.types";
+import type { UploadedAudio, AudioTrack, AudioEnhancementConfig } from "./audio.types";
 import type { CameraConfig } from "./camera.types";
 import type { ImageProjectPreview } from "./image-project.types";
+import type { CursorConfig } from "./cursor.types";
+import type { KeystrokeConfig } from "./keystroke.types";
+import type { CaptionConfig, CaptionCue } from "./caption.types";
+import type { TranscriptionLanguage, TranscriptionProgress } from "./transcription.types";
 
 export interface ControlPanelProps {
     activeTool: Tool;
@@ -63,13 +67,37 @@ export interface ControlPanelProps {
     onDeleteAudioTrack?: (trackId: string) => void;
     onToggleMuteOriginalAudio?: () => void;
     onMasterVolumeChange?: (volume: number) => void;
+    audioEnhancement?: AudioEnhancementConfig;
+    onAudioEnhancementChange?: (updates: Partial<AudioEnhancementConfig>) => void;
     videoDuration?: number;
     // Cursor props
-    isRecordedVideo?: boolean;
+    cursorTrackAvailable?: boolean;
+    cursorConfig?: CursorConfig;
+    onCursorConfigChange?: (updates: Partial<CursorConfig>) => void;
+    keystrokeTrackAvailable?: boolean;
+    keystrokeConfig?: KeystrokeConfig;
+    onKeystrokeConfigChange?: (updates: Partial<KeystrokeConfig>) => void;
+    captionCues?: CaptionCue[];
+    captionConfig?: CaptionConfig;
+    onCaptionImport?: (file: File) => Promise<number>;
+    onCaptionTranscribe?: (
+        language: TranscriptionLanguage,
+        signal: AbortSignal,
+        onProgress: (progress: TranscriptionProgress) => void,
+    ) => Promise<number>;
+    onCaptionAdd?: () => void;
+    onCaptionUpdate?: (id: string, updates: Partial<CaptionCue>) => void;
+    onCaptionDelete?: (id: string) => void;
+    onCaptionConfigChange?: (updates: Partial<CaptionConfig>) => void;
     // Videos library props
     onAddVideoToTrack?: (videoId: string, blob: Blob, duration: number) => void;
     onRemoveVideoFromTrack?: (videoId: string) => void;
     onVideoUploadToLibrary?: (file: File) => void;
+    // Remotion titles: renders locally, then lands on the video track as a clip.
+    onAddTitleClip?: (file: File) => Promise<void> | void;
+    onAddTitleOverlay?: (dataUrl: string, durationSeconds: number, compositionId: string) => Promise<void> | void;
+    titleExportWidth?: number;
+    titleExportHeight?: number;
     onVideoDeleteFromTrack?: (videoId: string) => void;
     videosInTrackIds?: string[];
     videosLibraryRefresh?: number;

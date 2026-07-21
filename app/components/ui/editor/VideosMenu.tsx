@@ -268,11 +268,14 @@ export function VideosMenu({
                     }`}
                 >
                   <div className="flex gap-3 p-2.5 items-center">
-                    <div
+                    <button
+                      type="button"
                       className="relative w-20 h-12 rounded-md overflow-hidden bg-black/50 shrink-0 cursor-pointer"
+                      aria-label={videosInTrackIds.includes(video.id) ? t("actions.removeFromTrack", { name: video.fileName }) : t("actions.addToTrack", { name: video.fileName })}
                       onClick={() => {
                         if (!addingId) {
-                          videosInTrackIds.includes(video.id) ? onRemoveFromTrack?.(video.id) : handleAddToTrack(video.id);
+                          if (videosInTrackIds.includes(video.id)) onRemoveFromTrack?.(video.id);
+                          else handleAddToTrack(video.id);
                         }
                       }}
                     >
@@ -305,7 +308,7 @@ export function VideosMenu({
                           </div>
                         )}
                       </div>
-                    </div>
+                    </button>
 
                     <div className="flex-1 min-w-0 flex flex-col justify-center">
                       <p className="text-xs text-white/80 truncate" title={video.fileName}>

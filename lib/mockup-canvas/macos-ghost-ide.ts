@@ -20,7 +20,6 @@ export function drawMacosGhostIdeMockup(context: MockupCanvasContext): MockupDra
     const searchIconSize = 10 * headerScale;
     const searchFontSize = 11 * headerScale;
     const searchGap = 6 * headerScale;
-    const searchBorder_ = "rgba(255,255,255,0.1)";
     const dotSize = 12 * headerScale; // w-3 h-3
     const dotGap = 6 * headerScale;
 

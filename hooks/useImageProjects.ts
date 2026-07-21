@@ -106,17 +106,6 @@ export function useImageProjects() {
     const [isLoading, setIsLoading] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
 
-    useEffect(() => {
-        loadProjects();
-    }, []);
-
-    useEffect(() => {
-        const currentId = getCurrentProjectId();
-        if (currentId && !currentProject) {
-            loadProject(currentId);
-        }
-    }, []);
-
     const loadProjects = useCallback(async (showLoading = true) => {
         if (showLoading) {
             setIsLoading(true);
@@ -149,6 +138,15 @@ export function useImageProjects() {
             setIsLoading(false);
         }
     }, []);
+
+    useEffect(() => {
+        void loadProjects();
+    }, [loadProjects]);
+
+    useEffect(() => {
+        const currentId = getCurrentProjectId();
+        if (currentId && !currentProject) void loadProject(currentId);
+    }, [currentProject, loadProject]);
 
     const createProject = useCallback(async (
         imageBlob: Blob,

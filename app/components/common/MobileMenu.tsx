@@ -4,16 +4,14 @@ import { useState, useEffect } from "react";
 import { Link } from "@/navigation";
 import { Icon } from "@iconify/react";
 import { useAuth } from "@/app/contexts/useAuth";
-import { hasAnyVideo } from "@/lib/video-cache-utils";
 import * as Dialog from "@radix-ui/react-dialog";
-import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { useTranslations } from "next-intl";
+import { RecorderBrand } from "@/components/ui/RecorderBrand";
 
 export function MobileMenu() {
   const t = useTranslations('header');
   const [isOpen, setIsOpen] = useState(false);
-  const [hasCachedVideo, setHasCachedVideo] = useState(false);
   const { user, signOut } = useAuth();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
@@ -25,23 +23,6 @@ export function MobileMenu() {
     });
 
     return () => cancelAnimationFrame(frameId);
-  }, []);
-
-  useEffect(() => {
-    const checkVideo = () => {
-      hasAnyVideo().then(setHasCachedVideo).catch(() => { });
-    };
-
-    checkVideo();
-
-    const handleVisibilityChange = () => {
-      if (!document.hidden) {
-        checkVideo();
-      }
-    };
-
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, []);
 
   const handleSignOut = async () => {
@@ -82,17 +63,16 @@ export function MobileMenu() {
       </Dialog.Trigger>
 
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 animate-in fade-in duration-200" />
-        <Dialog.Content className="fixed top-0 right-0 bottom-0 w-70 bg-[#0a0a0a] border-l border-white/10 z-50 animate-in slide-in-from-right duration-300 flex flex-col">
+        <Dialog.Overlay className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-50 animate-in fade-in duration-200" />
+        <Dialog.Content className="fixed top-0 right-0 bottom-0 w-70 bg-white/95 border-l border-black/[0.08] text-slate-700 shadow-2xl z-50 animate-in slide-in-from-right duration-300 flex flex-col">
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-white/5">
             <div className="flex flex-col">
               <Dialog.Title className="sr-only">{t('menu')}</Dialog.Title>
               <Dialog.Description className="sr-only">{t('menu')}</Dialog.Description>
 
-              <Link href="/" onClick={closeMenu} className="flex items-center gap-2">
-                <Image src="/svg/logo-openvid.svg" alt="Logo" width={32} height={32} />
-                <Image src="/svg/openvid.svg" alt="OpenVid" width={80} height={20} />
+              <Link href="/" onClick={closeMenu}>
+                <RecorderBrand />
               </Link>
             </div>
             <Dialog.Close asChild>

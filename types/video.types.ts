@@ -1,5 +1,8 @@
 import { CropArea } from "./editor.types";
 import type { VideoTrackClip } from "./video-track.types";
+import type { CursorSample } from "./cursor.types";
+import type { KeystrokeEvent } from "./keystroke.types";
+import type { AudioEnhancementConfig } from "./audio.types";
 
 export type ExportQuality = "4k" | "2k" | "1080p" | "720p" | "480p" | "gif" | "webm-alpha";
 
@@ -24,11 +27,13 @@ export interface ExportSettings {
         loop: boolean;
     }>;
     masterVolume?: number;
+    audioEnhancement?: AudioEnhancementConfig;
     videoBlob?: Blob;
     videoClips?: VideoTrackClip[];
     videoClipBlobs?: Map<string, Blob>;
     clipAudioStates?: Record<string, boolean>;
     speed?: number;
+    onBlobReady?: (blob: Blob, filename: string) => void;
 }
 
 export interface ExportProgress {
@@ -85,6 +90,8 @@ export interface LibraryVideo {
     thumbnailUrl?: string;
     hasAudio?: boolean;
     originalHasAudio?: boolean;
+    cursorSamples?: CursorSample[];
+    keystrokes?: KeystrokeEvent[];
 }
 
 export interface LibraryVideoInfo {
@@ -99,6 +106,8 @@ export interface LibraryVideoInfo {
     thumbnailUrl?: string;
     hasAudio?: boolean;
     originalHasAudio?: boolean;
+    cursorSamples?: CursorSample[];
+    keystrokes?: KeystrokeEvent[];
 }
 
 export interface ExtendedVideoForDetection extends HTMLVideoElement {

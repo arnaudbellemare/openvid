@@ -222,7 +222,7 @@ function ModelScene({
     };
     capturedOnApi?.(api);
     return () => capturedOnApi?.(null);
-  }, [gl, scene, camera, cameraRef]);
+  }, [gl, scene, camera, cameraRef, invalidate]);
 
   useEffect(() => {
     onLoaded?.();
@@ -375,7 +375,7 @@ function ModelScene({
       lastLoadedCropKeyRef.current = cropKey;
     };
     img.src = imageUrl;
-  }, [imageUrl, imageMaskConfig, cropArea, gl, videoElement]);
+  }, [imageUrl, imageMaskConfig, cropArea, gl, videoElement, invalidate]);
 
   useEffect(() => {
     return () => {
@@ -405,7 +405,7 @@ function ModelScene({
       prevRotationRef.current = { x: initialRotationX, y: initialRotationY };
     }, 0);
     return () => clearTimeout(id);
-  }, [initialRotationX, initialRotationY, zoom]);
+  }, [initialRotationX, initialRotationY, zoom, invalidate]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -413,7 +413,7 @@ function ModelScene({
       root.rotation.z = initialRotationZ * (Math.PI / 180);
       invalidate();
     }
-  }, [initialRotationZ, invalidate]);
+  }, [initialRotationZ, invalidate, rootRef]);
 
   const shadowT = Math.max(0, Math.min(1, shadowIntensity));
   const showContactShadow = shadowT > 0.01;
@@ -523,14 +523,14 @@ function ModelScene({
       composerRef.current = null;
       outlinePassRef.current = null;
     };
-  }, [gl, scene, camera]);
+  }, [gl, scene, camera, invalidate, size.height, size.width]);
 
   useEffect(() => {
     composerRef.current?.setSize(size.width, size.height);
     composerRef.current?.setPixelRatio(gl.getPixelRatio());
     outlinePassRef.current?.resolution.set(size.width, size.height);
     invalidate();
-  }, [size, gl, invalidate]);
+  }, [size.height, size.width, gl, invalidate]);
 
   useEffect(() => {
     const outlinePass = outlinePassRef.current;
@@ -541,7 +541,7 @@ function ModelScene({
     outlinePass.visibleEdgeColor.set(color);
     outlinePass.hiddenEdgeColor.set(color);
     invalidate();
-  }, [isSelected, isHovered, invalidate]);
+  }, [isSelected, isHovered, invalidate, rootRef]);
 
   useFrame(() => {
     composerRef.current?.render();
@@ -749,7 +749,6 @@ export function IPhone13ProMax3DViewer({
   glow,
   environment,
   isSelected = false,
-  isHovered = false,
   onHoverChange,
   onSelectChange,
 }: Props) {

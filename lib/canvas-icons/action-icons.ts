@@ -49,7 +49,8 @@ export function drawStarIcon(ctx: CanvasRenderingContext2D, x: number, y: number
         const angle = (i * Math.PI) / points - Math.PI / 2;
         const px = cx + r * Math.cos(angle);
         const py = cy + r * Math.sin(angle);
-        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
     }
     ctx.closePath();
     ctx.fillStyle = color;
@@ -160,8 +161,7 @@ export function drawWinButton(
     x: number, y: number, w: number, h: number,
     type: "minimize" | "maximize" | "close",
     color: string,
-    scale: number,
-    topRightRadius = 0
+    scale: number
 ) {
     ctx.save();
     ctx.strokeStyle = color;
