@@ -1,9 +1,14 @@
+import type { CameraConfig } from "@/types/camera.types";
+
 export type RecordingTrackKind = "screen" | "camera";
 
 export interface RecordingDiskMetadata {
   version: 1;
   sessionId: string;
-  state: "recording" | "finalizing";
+  // "imported" marks a journal whose blob is already referenced by a stored
+  // video. Its files must outlive the import, because the stored Blob reads
+  // through to them, so it is retained rather than deleted.
+  state: "recording" | "finalizing" | "imported";
   createdAt: number;
   updatedAt: number;
   startedAt: number;
@@ -33,8 +38,13 @@ export interface RecoverableCameraTrack {
 
 const ROOT_DIRECTORY = "openvid-recordings";
 const METADATA_FILE = "session.json";
+// Legacy single-file journals, still read so a recording captured before the
+// segmented format can be recovered after an upgrade.
 const SCREEN_FILE = "screen.bin";
 const CAMERA_FILE = "camera.bin";
+const SCREEN_PREFIX = "screen-";
+const CAMERA_PREFIX = "camera-";
+const SEGMENT_SUFFIX = ".bin";
 const STALE_SESSION_MS = 15_000;
 const LEASE_PREFIX = "openvid-recording:";
 
@@ -52,10 +62,16 @@ async function acquireLease(directoryName: string): Promise<(() => void) | null>
   let resolveAcquired: ((value: boolean) => void) | undefined;
   const acquired = new Promise<boolean>((resolve) => { resolveAcquired = resolve; });
   const hold = new Promise<void>((resolve) => { releaseHold = resolve; });
-  void locks.request(`${LEASE_PREFIX}${directoryName}`, { mode: "exclusive", ifAvailable: true }, async (lock) => {
-    resolveAcquired?.(!!lock);
-    if (lock) await hold;
-  });
+  // A rejected lock request must still settle `acquired`, otherwise every caller
+  // awaiting a lease would hang for the lifetime of the page.
+  try {
+    void locks.request(`${LEASE_PREFIX}${directoryName}`, { mode: "exclusive", ifAvailable: true }, async (lock) => {
+      resolveAcquired?.(!!lock);
+      if (lock) await hold;
+    }).catch(() => resolveAcquired?.(false));
+  } catch {
+    resolveAcquired?.(false);
+  }
   return await acquired ? () => releaseHold?.() : null;
 }
 
@@ -97,50 +113,81 @@ async function readJson(
   }
 }
 
-async function appendCommitted(
-  handle: FileSystemFileHandle,
-  chunk: Blob
-): Promise<number> {
-  const existing = await handle.getFile();
-  const writable = await handle.createWritable({ keepExistingData: true });
-  await writable.seek(existing.size);
-  await writable.write(chunk);
-  await writable.close();
-  return existing.size + chunk.size;
+function segmentName(prefix: string, index: number): string {
+  return `${prefix}${String(index).padStart(6, "0")}${SEGMENT_SUFFIX}`;
+}
+
+function segmentIndex(name: string, prefix: string): number {
+  if (!name.startsWith(prefix) || !name.endsWith(SEGMENT_SUFFIX)) return Number.NaN;
+  const raw = name.slice(prefix.length, name.length - SEGMENT_SUFFIX.length);
+  const value = Number(raw);
+  return raw.length > 0 && Number.isInteger(value) && value >= 0 ? value : Number.NaN;
+}
+
+// Each chunk lives in its own file, so writing one costs the chunk's own size
+// rather than a rewrite of everything captured so far. Reassembly is a lazy
+// Blob over the segment files, which never loads the recording into memory.
+async function collectSegments(
+  directory: FileSystemDirectoryHandle,
+  prefix: string,
+  legacyName: string,
+): Promise<File[]> {
+  const indexes: number[] = [];
+  let legacy: File | null = null;
+  for await (const [name, handle] of (directory as IterableDirectoryHandle).entries()) {
+    if (handle.kind !== "file") continue;
+    if (name === legacyName) {
+      legacy = await (handle as FileSystemFileHandle).getFile();
+      continue;
+    }
+    const index = segmentIndex(name, prefix);
+    if (Number.isInteger(index)) indexes.push(index);
+  }
+  indexes.sort((a, b) => a - b);
+
+  const files: File[] = [];
+  if (legacy && legacy.size > 0) files.push(legacy);
+  for (const index of indexes) {
+    const handle = await directory.getFileHandle(segmentName(prefix, index));
+    const file = await handle.getFile();
+    if (file.size > 0) files.push(file);
+  }
+  return files;
 }
 
 export class RecordingDiskSession {
   private screenWrite: Promise<void> = Promise.resolve();
   private cameraWrite: Promise<void> = Promise.resolve();
   private metadataWrite: Promise<void> = Promise.resolve();
+  private screenSegments = 0;
+  private cameraSegments = 0;
+  // Set once the lease has been handed back: no further chunks may be written.
+  private closed = false;
   private removed = false;
   private readonly releaseLease: () => void;
   private heartbeat: ReturnType<typeof setInterval>;
   private readonly root: FileSystemDirectoryHandle;
   private readonly directory: FileSystemDirectoryHandle;
   readonly directoryName: string;
-  private readonly screenHandle: FileSystemFileHandle;
-  private readonly cameraHandle: FileSystemFileHandle | null;
+  private readonly hasCamera: boolean;
   private metadata: RecordingDiskMetadata;
 
   private constructor(
     root: FileSystemDirectoryHandle,
     directory: FileSystemDirectoryHandle,
     directoryName: string,
-    screenHandle: FileSystemFileHandle,
-    cameraHandle: FileSystemFileHandle | null,
+    hasCamera: boolean,
     metadata: RecordingDiskMetadata,
     releaseLease: () => void,
   ) {
     this.root = root;
     this.directory = directory;
     this.directoryName = directoryName;
-    this.screenHandle = screenHandle;
-    this.cameraHandle = cameraHandle;
+    this.hasCamera = hasCamera;
     this.metadata = metadata;
     this.releaseLease = releaseLease;
     this.heartbeat = setInterval(() => {
-      if (this.removed) return;
+      if (this.closed) return;
       this.metadata.updatedAt = Date.now();
       this.metadataWrite = this.metadataWrite
         .then(() => writeJson(this.directory, this.metadata))
@@ -167,10 +214,6 @@ export class RecordingDiskSession {
     const releaseLease = await acquireLease(directoryName);
     if (!releaseLease) return null;
     const directory = await root.getDirectoryHandle(directoryName, { create: true });
-    const screenHandle = await directory.getFileHandle(SCREEN_FILE, { create: true });
-    const cameraHandle = options.hasCamera
-      ? await directory.getFileHandle(CAMERA_FILE, { create: true })
-      : null;
     const now = Date.now();
     const metadata: RecordingDiskMetadata = {
       version: 1,
@@ -193,8 +236,7 @@ export class RecordingDiskSession {
       root,
       directory,
       directoryName,
-      screenHandle,
-      cameraHandle,
+      options.hasCamera,
       metadata,
       releaseLease,
     );
@@ -202,13 +244,18 @@ export class RecordingDiskSession {
 
   append(kind: RecordingTrackKind, chunk: Blob): Promise<void> {
     if (this.removed) return Promise.reject(new Error("Recording disk session was removed."));
-    const handle = kind === "screen" ? this.screenHandle : this.cameraHandle;
-    if (!handle) return Promise.resolve();
+    if (this.closed) return Promise.reject(new Error("Recording disk session was closed."));
+    if (kind === "camera" && !this.hasCamera) return Promise.resolve();
 
+    const prefix = kind === "screen" ? SCREEN_PREFIX : CAMERA_PREFIX;
     const append = async () => {
-      const bytes = await appendCommitted(handle, chunk);
-      if (kind === "screen") this.metadata.screenBytes = bytes;
-      else this.metadata.cameraBytes = bytes;
+      const index = kind === "screen" ? this.screenSegments++ : this.cameraSegments++;
+      const handle = await this.directory.getFileHandle(segmentName(prefix, index), { create: true });
+      const writable = await handle.createWritable();
+      await writable.write(chunk);
+      await writable.close();
+      if (kind === "screen") this.metadata.screenBytes += chunk.size;
+      else this.metadata.cameraBytes += chunk.size;
       this.metadata.updatedAt = Date.now();
       this.metadataWrite = this.metadataWrite.then(() => writeJson(this.directory, this.metadata));
       await this.metadataWrite;
@@ -225,21 +272,39 @@ export class RecordingDiskSession {
   async finalize(): Promise<{ screenBlob: Blob; cameraBlob: Blob | null }> {
     this.metadata.state = "finalizing";
     this.metadata.updatedAt = Date.now();
+    clearInterval(this.heartbeat);
     await Promise.all([this.screenWrite, this.cameraWrite, this.metadataWrite]);
     await writeJson(this.directory, this.metadata);
 
-    const screenFile = await this.screenHandle.getFile();
-    const cameraFile = this.cameraHandle ? await this.cameraHandle.getFile() : null;
+    const screenFiles = await collectSegments(this.directory, SCREEN_PREFIX, SCREEN_FILE);
+    const cameraFiles = this.hasCamera
+      ? await collectSegments(this.directory, CAMERA_PREFIX, CAMERA_FILE)
+      : [];
     return {
-      screenBlob: screenFile.slice(0, screenFile.size, this.metadata.screenMimeType),
-      cameraBlob: cameraFile
-        ? cameraFile.slice(0, cameraFile.size, this.metadata.cameraMimeType || "video/webm")
+      screenBlob: new Blob(screenFiles, { type: this.metadata.screenMimeType }),
+      cameraBlob: this.hasCamera
+        ? new Blob(cameraFiles, { type: this.metadata.cameraMimeType || "video/webm" })
         : null,
     };
   }
 
+  // Hand the journal over to a stored video: stop writing and release the lease,
+  // but keep the files, because the Blob handed to the caller reads through to
+  // them. Deleting here would leave the stored video pointing at nothing.
+  async retain(): Promise<void> {
+    if (this.removed || this.closed) return;
+    this.closed = true;
+    clearInterval(this.heartbeat);
+    await Promise.allSettled([this.screenWrite, this.cameraWrite, this.metadataWrite]);
+    this.metadata.state = "imported";
+    this.metadata.updatedAt = Date.now();
+    await writeJson(this.directory, this.metadata).catch(() => undefined);
+    this.releaseLease();
+  }
+
   async abandon(): Promise<void> {
-    if (this.removed) return;
+    if (this.removed || this.closed) return;
+    this.closed = true;
     clearInterval(this.heartbeat);
     await Promise.allSettled([this.screenWrite, this.cameraWrite, this.metadataWrite]);
     this.metadata.updatedAt = Date.now();
@@ -250,6 +315,7 @@ export class RecordingDiskSession {
   async remove(): Promise<void> {
     if (this.removed) return;
     this.removed = true;
+    this.closed = true;
     clearInterval(this.heartbeat);
     await Promise.allSettled([this.screenWrite, this.cameraWrite, this.metadataWrite]);
     try {
@@ -277,6 +343,9 @@ export async function findRecoverableDiskRecording(
     const directory = handle as FileSystemDirectoryHandle;
     const metadata = await readJson(directory);
     if (!metadata || Date.now() - metadata.updatedAt < staleAfterMs) continue;
+    // An imported journal is already backing a stored video; re-importing it
+    // would duplicate the recording.
+    if (metadata.state === "imported") continue;
     if (metadata.screenBytes <= 0) continue;
     candidates.push({ directoryName: name, directory, metadata });
   }
@@ -294,27 +363,19 @@ export async function findRecoverableDiskRecording(
   if (!latest || !releaseLease) return null;
 
   try {
-    const screenHandle = await latest.directory.getFileHandle(SCREEN_FILE);
-    const screenFile = await screenHandle.getFile();
-    let cameraBlob: Blob | null = null;
-    try {
-      const cameraHandle = await latest.directory.getFileHandle(CAMERA_FILE);
-      const cameraFile = await cameraHandle.getFile();
-      if (cameraFile.size > 0) {
-        cameraBlob = cameraFile.slice(
-          0,
-          cameraFile.size,
-          latest.metadata.cameraMimeType || "video/webm"
-        );
-      }
-    } catch {
-      // A camera track is optional.
+    const screenFiles = await collectSegments(latest.directory, SCREEN_PREFIX, SCREEN_FILE);
+    if (screenFiles.length === 0) {
+      releaseLease();
+      return null;
     }
+    const cameraFiles = await collectSegments(latest.directory, CAMERA_PREFIX, CAMERA_FILE);
     return {
       directoryName: latest.directoryName,
       metadata: latest.metadata,
-      screenBlob: screenFile.slice(0, screenFile.size, latest.metadata.screenMimeType),
-      cameraBlob,
+      screenBlob: new Blob(screenFiles, { type: latest.metadata.screenMimeType }),
+      cameraBlob: cameraFiles.length > 0
+        ? new Blob(cameraFiles, { type: latest.metadata.cameraMimeType || "video/webm" })
+        : null,
       releaseLease,
     };
   } catch (error) {
@@ -327,6 +388,50 @@ export async function removeRecoverableDiskRecording(directoryName: string): Pro
   const root = await getRootDirectory();
   if (!root) return;
   await root.removeEntry(directoryName, { recursive: true });
+}
+
+// The recovery path imports a journal it never owned a session for, so it marks
+// the journal directly instead of going through RecordingDiskSession.retain().
+export async function markRecordingJournalImported(directoryName: string): Promise<void> {
+  const root = await getRootDirectory();
+  if (!root) return;
+  const directory = await root.getDirectoryHandle(directoryName).catch(() => null);
+  if (!directory) return;
+  const metadata = await readJson(directory);
+  if (!metadata) return;
+  metadata.state = "imported";
+  metadata.updatedAt = Date.now();
+  await writeJson(directory, metadata).catch(() => undefined);
+}
+
+// Reclaims journals that were imported by a video that is no longer stored.
+// Only "imported" journals are eligible: anything still recording, or crashed
+// and not yet recovered, is left for the recovery path to deal with.
+export async function pruneImportedJournals(keepDirectoryName: string | null): Promise<string[]> {
+  const root = await getRootDirectory();
+  if (!root) return [];
+  const stale: string[] = [];
+  for await (const [name, handle] of (root as IterableDirectoryHandle).entries()) {
+    if (handle.kind !== "directory" || name === keepDirectoryName) continue;
+    const metadata = await readJson(handle as FileSystemDirectoryHandle);
+    if (metadata?.state === "imported") stale.push(name);
+  }
+
+  const removed: string[] = [];
+  for (const name of stale) {
+    // A lease we cannot take means another tab is still using that journal.
+    const release = await acquireLease(name);
+    if (!release) continue;
+    try {
+      await root.removeEntry(name, { recursive: true });
+      removed.push(name);
+    } catch {
+      // Leave it for the next sweep.
+    } finally {
+      release();
+    }
+  }
+  return removed;
 }
 
 export async function findRecoverableCameraTrack(
@@ -352,16 +457,14 @@ export async function findRecoverableCameraTrack(
   }
   if (!latest) return null;
   try {
-    const handle = await latest.directory.getFileHandle(CAMERA_FILE);
-    const file = await handle.getFile();
-    if (file.size <= 0) return null;
+    const cameraFiles = await collectSegments(latest.directory, CAMERA_PREFIX, CAMERA_FILE);
+    if (cameraFiles.length === 0) return null;
     return {
       directoryName: latest.directoryName,
-      cameraBlob: file.slice(0, file.size, latest.metadata.cameraMimeType || "video/webm"),
+      cameraBlob: new Blob(cameraFiles, { type: latest.metadata.cameraMimeType || "video/webm" }),
       cameraConfig: latest.metadata.cameraConfig ?? null,
     };
   } catch {
     return null;
   }
 }
-import type { CameraConfig } from "@/types/camera.types";

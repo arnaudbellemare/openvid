@@ -15,6 +15,8 @@ import { clearAllThumbnailCache } from "@/lib/thumbnail-cache";
 import {
   findRecoverableDiskRecording,
   findRecoverableCameraTrack,
+  markRecordingJournalImported,
+  pruneImportedJournals,
   RecordingDiskSession,
   removeRecoverableDiskRecording,
 } from "@/lib/recording-disk-session";
@@ -130,6 +132,25 @@ async function getStoredRecordingTimestamp(): Promise<number | null> {
   });
 }
 
+// A stored recording's Blob reads through to its OPFS journal, so the journal
+// backing the current video must never be reclaimed.
+async function getStoredJournalDirectory(): Promise<string | null> {
+  const db = await getDB();
+  return new Promise((resolve) => {
+    const transaction = db.transaction(["videos"], "readonly");
+    const request = transaction.objectStore("videos").get("currentVideo");
+    request.onsuccess = () => {
+      const directory = request.result?.journalDirectory;
+      db.close();
+      resolve(typeof directory === "string" ? directory : null);
+    };
+    request.onerror = () => {
+      db.close();
+      resolve(null);
+    };
+  });
+}
+
 async function saveVideoToIndexedDB(
   blob: Blob,
   duration: number,
@@ -141,6 +162,7 @@ async function saveVideoToIndexedDB(
     height?: number;
     frameRate?: number;
     interactions?: RecordingInteraction[];
+    journalDirectory?: string | null;
   } = {}
 ): Promise<string> {
   try {
@@ -170,6 +192,9 @@ async function saveVideoToIndexedDB(
       height: extras.height,
       frameRate: extras.frameRate,
       interactions: extras.interactions ?? [],
+      // Names the OPFS journal this Blob reads through to, so startup cleanup
+      // can tell the live journal apart from reclaimable ones.
+      journalDirectory: extras.journalDirectory ?? null,
     };
 
     let settled = false;
@@ -409,7 +434,9 @@ export function useScreenRecording() {
         const storedTimestamp = await getStoredRecordingTimestamp();
         if (disposed) return;
         if (storedTimestamp && storedTimestamp >= recovery.metadata.updatedAt) {
-          await removeRecoverableDiskRecording(recovery.directoryName);
+          // Already superseded by a newer stored recording. Mark rather than
+          // delete: this journal may be the one that recording reads through to.
+          await markRecordingJournalImported(recovery.directoryName);
           return;
         }
 
@@ -424,8 +451,10 @@ export function useScreenRecording() {
           width: recovery.metadata.width,
           height: recovery.metadata.height,
           frameRate: recovery.metadata.frameRate,
+          journalDirectory: recovery.directoryName,
         });
-        await removeRecoverableDiskRecording(recovery.directoryName);
+        // The stored Blob reads through to this journal, so it is retained.
+        await markRecordingJournalImported(recovery.directoryName);
         if (!disposed) {
           setError("Recorder recovered an interrupted recording from local disk. It is ready in the editor.");
         }
@@ -435,7 +464,17 @@ export function useScreenRecording() {
         releaseLease?.();
       }
     };
-    recoverInterruptedRecording();
+
+    // Reclaim journals whose video is no longer the stored one. Runs after
+    // recovery so a journal imported on this pass is already the live one.
+    const reclaimSupersededJournals = async () => {
+      try {
+        await pruneImportedJournals(await getStoredJournalDirectory());
+      } catch (error) {
+        console.warn("Recording journal cleanup was unavailable:", error);
+      }
+    };
+    recoverInterruptedRecording().then(reclaimSupersededJournals);
     const recoveryTimer = setInterval(recoverInterruptedRecording, 20_000);
     return () => {
       disposed = true;
@@ -700,6 +739,13 @@ export function useScreenRecording() {
       const videoFile = await fetchNativeCaptureFile(sessionId, "video");
       if (manifest.videoFile !== videoFile.name) {
         throw new Error(`The native sidecar belongs to ${manifest.videoFile}, not ${videoFile.name}.`);
+      }
+      // The presenter track may still read through to an OPFS journal that is
+      // removed a few lines below, which would leave the stored record pointing
+      // at deleted files. The screen video is already a materialised download,
+      // and this secondary track is small enough to copy outright.
+      if (cameraBlob) {
+        cameraBlob = new Blob([await cameraBlob.arrayBuffer()], { type: cameraBlob.type || "video/webm" });
       }
       await saveUploadedVideo(
         videoFile,
@@ -1227,6 +1273,7 @@ export function useScreenRecording() {
                 height: captureSettings?.height,
                 frameRate: captureSettings?.frameRate,
                 interactions,
+                journalDirectory: diskSession?.directoryName ?? null,
               }
             );
 
@@ -1236,8 +1283,11 @@ export function useScreenRecording() {
             screenRecorderRef.current = null;
             cameraRecorderRef.current = null;
             if (diskSession) {
-              await diskSession.remove().catch((error) => {
-                console.warn("Failed to remove completed recording journal:", error);
+              // Retained, not removed: the stored video's Blob reads through to
+              // this journal's files. Startup cleanup reclaims it once a later
+              // recording replaces the stored video.
+              await diskSession.retain().catch((error) => {
+                console.warn("Failed to retain completed recording journal:", error);
               });
               if (diskSessionRef.current === diskSession) diskSessionRef.current = null;
             }
