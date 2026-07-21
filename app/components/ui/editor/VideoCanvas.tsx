@@ -45,8 +45,13 @@ import { DEFAULT_CAPTION_CONFIG } from "@/types/caption.types";
 import { getActiveCaptionCue } from "@/lib/captions";
 import { drawCaptionToCanvas } from "@/lib/caption-renderer";
 import { CaptionOverlay } from "./CaptionOverlay";
+import { REMOTION_FPS } from "@/remotion/registry";
 
 export type { VideoCanvasHandle, VideoCanvasProps };
+
+// Overlay clips are rendered by Remotion at a known frame rate, so half of one of
+// their frames is the smallest seek that can change the picture they decode.
+const OVERLAY_SEEK_TOLERANCE_SECONDS = 0.5 / REMOTION_FPS;
 
 const Phone3DViewer = dynamic(
     () => import("./mockups-3d/Phone3DViewer").then((m) => ({ default: m.Phone3DViewer })),
@@ -734,8 +739,6 @@ function VideoCanvasInner({
     // Decoded alpha WebMs for Remotion overlays, keyed by their data URL.
 
     const overlayVideosRef = useRef<Map<string, HTMLVideoElement>>(new Map());
-    // Project fps, used to size the overlay seek tolerance.
-    const overlayFpsRef = useRef<number>(30);
     const svgImageCacheRef = useRef<Map<string, HTMLImageElement>>(new Map());
 
     useEffect(() => {
@@ -1335,10 +1338,10 @@ function VideoCanvasInner({
                 const target = Number.isFinite(video.duration)
                     ? Math.min(localTime, Math.max(0, video.duration - 0.001))
                     : localTime;
-                // Tolerance of half a frame: seeking closer than this cannot change the
-                // decoded picture, so skipping it avoids a needless await per frame.
-                const halfFrame = 0.5 / (overlayFpsRef.current || 30);
-                if (Math.abs(video.currentTime - target) > halfFrame) {
+                // Tolerance of half a frame of the overlay itself: seeking closer than
+                // this cannot change the decoded picture, so skipping it avoids a
+                // needless await per frame.
+                if (Math.abs(video.currentTime - target) > OVERLAY_SEEK_TOLERANCE_SECONDS) {
                     video.currentTime = target;
                     await new Promise<void>((resolve) => {
                         let settled = false;

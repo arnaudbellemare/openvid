@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { mkdir, readdir, stat } from "node:fs/promises";
+import { mkdir, readdir, rename, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
@@ -225,6 +225,24 @@ async function renderToFile(request: RenderRequest, outputPath: string): Promise
     return outputPath;
 }
 
+// The cache is keyed on "the file exists", so a half-written render must never
+// occupy the final path. Render to a private temp file and publish it with a
+// rename, which is atomic within a directory; drop the temp file if it fails.
+async function renderToCache(request: RenderRequest, outputPath: string): Promise<string> {
+    // Keep the real extension: the renderer validates it against the codec. The
+    // uuid keeps the temp name outside the hex-only ids that GET can address.
+    const partialPath = join(CACHE_ROOT, `${randomUUID()}.part.${extensionFor(request.compositionId)}`);
+    const run = isOverlay(request.compositionId) ? renderOverlayToFile : renderToFile;
+    try {
+        await run(request, partialPath);
+        await rename(partialPath, outputPath);
+        return outputPath;
+    } catch (cause) {
+        await rm(partialPath, { force: true }).catch(() => undefined);
+        throw cause;
+    }
+}
+
 export async function POST(request: Request): Promise<Response> {
     if (process.platform === "win32") return errorResponse("Remotion rendering is not supported on this platform.", 503);
     if (!isAuthorized(request)) return errorResponse("Remotion rendering is only available to local Recorder sessions.", 503);
@@ -258,8 +276,7 @@ export async function POST(request: Request): Promise<Response> {
         const pending = inflightRenders();
         let job = pending.get(key);
         if (!job) {
-            const run = isOverlay(renderRequest.compositionId) ? renderOverlayToFile : renderToFile;
-            job = run(renderRequest, outputPath).finally(() => pending.delete(key));
+            job = renderToCache(renderRequest, outputPath).finally(() => pending.delete(key));
             pending.set(key, job);
         }
         await job;

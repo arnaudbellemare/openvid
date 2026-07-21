@@ -33,7 +33,7 @@
 import { spawn, execFile } from "node:child_process";
 import { accessSync, constants as fsConstants, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import net from "node:net";
-import { homedir, tmpdir } from "node:os";
+import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -419,8 +419,20 @@ async function cmdRecord(flags) {
     rmSync(SOCK_PATH, { force: true });
     const ok = code === 0 || session.phase === "completed";
     update({ phase: ok ? "completed" : "error", ...extra });
-    process.stdout.write(`${JSON.stringify({ event: ok ? "done" : "failed", videoPath: outputPath, manifestPath, ...extra })}\n`);
-    process.exit(ok ? 0 : 1);
+    const event = { event: ok ? "done" : "failed", videoPath: outputPath, manifestPath, ...extra };
+
+    // When stdout is a pipe — which it is for any caller capturing this output —
+    // writes are asynchronous, and exiting straight away truncates the final
+    // event. Wait for the flush, with an unref'd timer so a stdout that never
+    // drains cannot hang the process instead.
+    let exited = false;
+    const exit = () => {
+      if (exited) return;
+      exited = true;
+      process.exit(ok ? 0 : 1);
+    };
+    process.stdout.write(`${JSON.stringify(event)}\n`, exit);
+    setTimeout(exit, 2_000).unref?.();
   };
 
   const forward = (command) => {

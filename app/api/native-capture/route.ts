@@ -73,21 +73,40 @@ function isAuthorized(request: Request): boolean {
   }
 }
 
-function binaryPath(): string {
+// Resolution order matches the openvid CLI, so `swift build --package-path
+// native/macos` makes the companion usable from both the shell and the app
+// without also having to install it or point an env var at it.
+function binaryCandidates(): string[] {
   const configured = process.env.OPENVID_NATIVE_CAPTURE_BINARY;
-  if (configured && isAbsolute(configured)) return configured;
-  return "/usr/local/bin/openvid-mac-capture";
+  return [
+    ...(configured && isAbsolute(configured) ? [configured] : []),
+    join(process.cwd(), "native/macos/.build/release/openvid-mac-capture"),
+    join(process.cwd(), "native/macos/.build/debug/openvid-mac-capture"),
+    "/usr/local/bin/openvid-mac-capture",
+  ];
+}
+
+async function resolveBinaryPath(): Promise<string | null> {
+  for (const candidate of binaryCandidates()) {
+    try {
+      await access(/* turbopackIgnore: true */ candidate, fsConstants.X_OK);
+      return candidate;
+    } catch { /* try the next candidate */ }
+  }
+  return null;
+}
+
+async function requireBinaryPath(): Promise<string> {
+  const resolved = await resolveBinaryPath();
+  if (!resolved) throw new Error("The macOS capture companion is not installed.");
+  return resolved;
 }
 
 async function availabilityReason(request: Request): Promise<string | null> {
   if (process.platform !== "darwin") return "Native capture is available only on macOS.";
   if (!isAuthorized(request)) return "Native capture is disabled for non-local Recorder sessions.";
-  try {
-    await access(/* turbopackIgnore: true */ binaryPath(), fsConstants.X_OK);
-    return null;
-  } catch {
-    return "The macOS capture companion is not installed. Build it, then set OPENVID_NATIVE_CAPTURE_BINARY to its absolute path.";
-  }
+  if (await resolveBinaryPath()) return null;
+  return "The macOS capture companion is not installed. Build it with `swift build -c release --package-path native/macos`, or set OPENVID_NATIVE_CAPTURE_BINARY to its absolute path.";
 }
 
 function publicStatus(session: ServerSession | null = currentSession()): NativeCaptureStatus {
@@ -230,6 +249,9 @@ async function startSession(options: NativeCaptureOptions): Promise<ServerSessio
   if (existing?.process) throw new Error("The previous native capture process is still closing.");
   if (existing) await rm(/* turbopackIgnore: true */ existing.directory, { recursive: true, force: true }).catch(() => undefined);
 
+  // Resolve before creating the session directory so a missing companion cannot
+  // leave an orphaned temp directory behind.
+  const binary = await requireBinaryPath();
   await mkdir(SESSION_ROOT, { recursive: true, mode: 0o700 });
   const directory = await mkdtemp(join(SESSION_ROOT, "session-"));
   const sessionId = basename(directory).replace(/^session-/, "");
@@ -258,7 +280,7 @@ async function startSession(options: NativeCaptureOptions): Promise<ServerSessio
     keystrokes: options.keystrokes,
     maxFileSizeBytes: MAX_NATIVE_RESULT_BYTES - NATIVE_RESULT_SAFETY_BYTES,
   };
-  const child = spawn(/* turbopackIgnore: true */ binaryPath(), ["record", JSON.stringify(captureRequest)], {
+  const child = spawn(/* turbopackIgnore: true */ binary, ["record", JSON.stringify(captureRequest)], {
     stdio: ["pipe", "pipe", "pipe"],
     env: { ...process.env },
   });
@@ -331,6 +353,14 @@ async function requireSession(sessionId: unknown): Promise<ServerSession> {
   return restored;
 }
 
+// A session has at most one pending kill timer. Replacing it without clearing the
+// previous one would leave an earlier stop's SIGTERM armed against a process that
+// a later command is still shepherding.
+function armStopTimer(session: ServerSession, onTimeout: () => void, delayMs: number): ReturnType<typeof setTimeout> {
+  if (session.stopTimer) clearTimeout(session.stopTimer);
+  return setTimeout(onTimeout, delayMs);
+}
+
 function sendCommand(session: ServerSession, command: "pause" | "resume" | "stop"): void {
   if (!session.process || session.process.stdin.destroyed) throw new Error("The native recorder is not accepting commands.");
   session.process.stdin.write(`${command}\n`);
@@ -338,7 +368,7 @@ function sendCommand(session: ServerSession, command: "pause" | "resume" | "stop
 }
 
 async function listSources(): Promise<unknown> {
-  const { stdout } = await execFileAsync(/* turbopackIgnore: true */ binaryPath(), ["list"], {
+  const { stdout } = await execFileAsync(/* turbopackIgnore: true */ await requireBinaryPath(), ["list"], {
     timeout: 20_000, maxBuffer: 4 * 1024 * 1024, encoding: "utf8",
   });
   const event = stdout.trim().split(/\r?\n/).reverse().map((line) => {
@@ -453,7 +483,7 @@ export async function POST(request: Request): Promise<Response> {
         if (!["starting", "recording", "paused"].includes(session.phase)) return errorResponse("The recording is not active.", 409);
         sendCommand(session, "stop");
         session.phase = "stopping";
-        session.stopTimer = setTimeout(() => session.process?.kill("SIGTERM"), 30_000);
+        session.stopTimer = armStopTimer(session, () => session.process?.kill("SIGTERM"), 30_000);
         return json(publicStatus(session), { status: 202 });
       }
       case "cancel": {
@@ -461,7 +491,7 @@ export async function POST(request: Request): Promise<Response> {
         session.discardResult = true;
         if (session.process) {
           if (!session.process.stdin.destroyed) session.process.stdin.write("stop\n");
-          session.stopTimer = setTimeout(() => {
+          session.stopTimer = armStopTimer(session, () => {
             const child = session.process;
             child?.kill("SIGTERM");
             setTimeout(() => {
