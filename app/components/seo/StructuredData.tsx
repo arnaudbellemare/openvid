@@ -1,5 +1,3 @@
-import Script from 'next/script';
-
 type WebApplicationSchema = {
   '@context': 'https://schema.org';
   '@type': 'WebApplication';
@@ -51,13 +49,16 @@ type StructuredDataProps = {
   data: WebApplicationSchema | OrganizationSchema | BreadcrumbSchema | Record<string, unknown>;
 };
 
+// JSON-LD is data for crawlers, never executed, so it belongs in a plain script
+// tag rendered into the server HTML. next/script is for executable sources: it
+// pulls in a client boundary, and its "beforeInteractive" strategy is only
+// supported in the root layout, so crawlers could end up with no markup at all.
 export function StructuredData({ data }: StructuredDataProps) {
   return (
-    <Script
-      id={`structured-data-${data['@type']}`}
+    <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
-      strategy="beforeInteractive"
+      // Escaping "<" stops a value containing "</script>" from closing the tag early.
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }}
     />
   );
 }
